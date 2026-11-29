@@ -13,6 +13,8 @@ import useSchedule from './hooks/useSchedule';
 import useCategory from './hooks/useCategory';
 import useActivityLog from './hooks/useActivityLog';
 import useInventory from './hooks/useInventory';
+import { DEFAULT_NOTIFICATION_SETTINGS } from './store/config';
+import { syncDailyNotifications } from './services/notificationService';
 
 function App() {
   const { initDaoxin } = useDaoxin();
@@ -57,6 +59,15 @@ const handleinit = async () => {
       window.removeEventListener('focus', handleResume);
     };
   }, []);
+
+  useEffect(() => {
+    if (!config.initialized) return;
+    void syncDailyNotifications(
+      config.notifications || DEFAULT_NOTIFICATION_SETTINGS,
+      config.language || 'ko',
+      false,
+    );
+  }, [config.initialized, config.notifications, config.language]);
 
   if (!config.initialized) {
     return (

@@ -7,8 +7,18 @@ import { Share } from '@capacitor/share';
 import { GoogleSignIn } from '@capawesome/capacitor-google-sign-in';
 
 import useConfig from '../../hooks/useConfig';
+import useInventory from '../../hooks/useInventory';
 import { useTranslation } from '../../utils/i18n';
 import { useAds } from '../../providers/ads/AdsProvider';
+import { DEFAULT_NOTIFICATION_SETTINGS } from '../../store/config';
+import type { NotificationSettings } from '../../types/config';
+import { triggerStamp, triggerTap } from '../../services/hapticsService';
+import {
+  isNotificationSupported,
+  scheduleBoostExpiryNotification,
+  sendTestNotification,
+  syncDailyNotifications,
+} from '../../services/notificationService';
 import {
   exportAllData,
   importAllData,
@@ -34,6 +44,7 @@ const SCOPES = 'https://www.googleapis.com/auth/drive.file';
 
 const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
   const { config, updateConfig } = useConfig();
+  const { inventory } = useInventory();
   const { t } = useTranslation();
   const { environment, showPrivacyConsentForm } = useAds();
 
@@ -76,6 +87,74 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
   // ─── Language ───────────────────────────────────────────
   const handleSetLanguage = (lang: 'ko' | 'en') => {
     updateConfig({ language: lang });
+  };
+
+  // ─── Haptics & Local Notifications ──────────────────────
+  const hapticsEnabled = config.hapticsEnabled !== false;
+  const notificationSettings: NotificationSettings = {
+    ...DEFAULT_NOTIFICATION_SETTINGS,
+    ...(config.notifications || {}),
+  };
+  const isNativeNotifications = isNotificationSupported();
+
+  const handleToggleHaptics = async () => {
+    const next = !hapticsEnabled;
+    await updateConfig({ hapticsEnabled: next });
+    if (next) {
+      void triggerStamp(true);
+    }
+  };
+
+  const applyNotificationUpdate = async (
+    nextSettings: NotificationSettings,
+    requestPermissionIfNeeded: boolean,
+  ) => {
+    if (isNativeNotifications) {
+      const result = await syncDailyNotifications(
+        nextSettings,
+        config.language || 'ko',
+        requestPermissionIfNeeded,
+      );
+      if (nextSettings.enabled && !result.granted) {
+        await updateConfig({
+          notifications: { ...nextSettings, enabled: false },
+        });
+        showToast('❌ ' + t('notificationPermissionDenied'), 'error');
+        return;
+      }
+      await scheduleBoostExpiryNotification(
+        inventory.consumables?.expBoostUntil,
+        nextSettings,
+        config.language || 'ko',
+      );
+    }
+    await updateConfig({ notifications: nextSettings });
+    showToast('✅ ' + t('notificationSaved'));
+  };
+
+  const handleToggleNotifications = async () => {
+    void triggerTap(hapticsEnabled);
+    const nextEnabled = !notificationSettings.enabled;
+    await applyNotificationUpdate(
+      { ...notificationSettings, enabled: nextEnabled },
+      nextEnabled,
+    );
+  };
+
+  const handleUpdateNotificationField = async (
+    patch: Partial<NotificationSettings>,
+  ) => {
+    await applyNotificationUpdate({ ...notificationSettings, ...patch }, false);
+  };
+
+  const handleSendTestNotification = async () => {
+    void triggerTap(hapticsEnabled);
+    const ok = await sendTestNotification(config.language || 'ko');
+    if (ok) {
+      showToast('🔔 ' + t('testNotificationSent'));
+    } else {
+      showToast('❌ ' + t('notificationPermissionDenied'), 'error');
+    }
   };
 
   // ─── Export ─────────────────────────────────────────────
@@ -331,6 +410,141 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
                   onClick={() => handleSetLanguage('en')}>
                   🇺🇸 English
                 </button>
+              </div>
+            </div>
+
+            {/* ─── 1.5. Notifications & Haptics ────────── */}
+            <div className='settings-section'>
+              <div className='settings-section-title'>
+                <span className='settings-section-icon'>🔔</span>
+                {t('notificationsAndHaptics')}
+              </div>
+
+              <div className='settings-toggle-list'>
+                <div className='settings-toggle-row'>
+                  <div className='settings-toggle-info'>
+                    <span className='settings-toggle-label'>
+                      {t('hapticsLabel')}
+                    </span>
+                    <span className='settings-toggle-desc'>
+                      {t('hapticsDesc')}
+                    </span>
+                  </div>
+                  <button
+                    type='button'
+                    role='switch'
+                    aria-checked={hapticsEnabled}
+                    aria-label={t('hapticsLabel')}
+                    className={`settings-switch ${hapticsEnabled ? 'active' : ''}`}
+                    onClick={handleToggleHaptics}>
+                    <span className='settings-switch-thumb' />
+                  </button>
+                </div>
+
+                <div className='settings-toggle-row'>
+                  <div className='settings-toggle-info'>
+                    <span className='settings-toggle-label'>
+                      {t('localNotificationsLabel')}
+                    </span>
+                    <span className='settings-toggle-desc'>
+                      {t('localNotificationsDesc')}
+                    </span>
+                  </div>
+                  <button
+                    type='button'
+                    role='switch'
+                    aria-checked={notificationSettings.enabled}
+                    aria-label={t('localNotificationsLabel')}
+                    className={`settings-switch ${notificationSettings.enabled ? 'active' : ''}`}
+                    onClick={handleToggleNotifications}>
+                    <span className='settings-switch-thumb' />
+                  </button>
+                </div>
+
+                {notificationSettings.enabled && (
+                  <div className='notification-sub-panel'>
+                    <div className='notification-sub-row'>
+                      <label className='notification-sub-check'>
+                        <input
+                          type='checkbox'
+                          checked={notificationSettings.morningEnabled}
+                          onChange={(e) =>
+                            void handleUpdateNotificationField({
+                              morningEnabled: e.target.checked,
+                            })
+                          }
+                        />
+                        <span>{t('morningReminder')}</span>
+                      </label>
+                      <input
+                        type='time'
+                        className='notification-time-input'
+                        value={notificationSettings.morningTime}
+                        disabled={!notificationSettings.morningEnabled}
+                        onChange={(e) =>
+                          void handleUpdateNotificationField({
+                            morningTime: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
+
+                    <div className='notification-sub-row'>
+                      <label className='notification-sub-check'>
+                        <input
+                          type='checkbox'
+                          checked={notificationSettings.eveningEnabled}
+                          onChange={(e) =>
+                            void handleUpdateNotificationField({
+                              eveningEnabled: e.target.checked,
+                            })
+                          }
+                        />
+                        <span>{t('eveningReminder')}</span>
+                      </label>
+                      <input
+                        type='time'
+                        className='notification-time-input'
+                        value={notificationSettings.eveningTime}
+                        disabled={!notificationSettings.eveningEnabled}
+                        onChange={(e) =>
+                          void handleUpdateNotificationField({
+                            eveningTime: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
+
+                    <div className='notification-sub-row'>
+                      <label className='notification-sub-check'>
+                        <input
+                          type='checkbox'
+                          checked={notificationSettings.boostExpiryEnabled}
+                          onChange={(e) =>
+                            void handleUpdateNotificationField({
+                              boostExpiryEnabled: e.target.checked,
+                            })
+                          }
+                        />
+                        <span>{t('boostExpiryReminder')}</span>
+                      </label>
+                    </div>
+
+                    <button
+                      type='button'
+                      className='notification-test-btn'
+                      disabled={!isNativeNotifications}
+                      onClick={handleSendTestNotification}>
+                      {t('testNotificationBtn')}
+                    </button>
+                  </div>
+                )}
+
+                {!isNativeNotifications && (
+                  <p className='settings-native-note'>
+                    💡 {t('nativeOnlyNotice')}
+                  </p>
+                )}
               </div>
             </div>
 

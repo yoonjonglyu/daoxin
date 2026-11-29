@@ -1,5 +1,5 @@
 import { useAtom } from "jotai";
-import { ConfigAtom } from "../store/config";
+import { ConfigAtom, DEFAULT_NOTIFICATION_SETTINGS } from "../store/config";
 import type { Config } from "../types/config";
 import { saveEncryptedData, loadEncryptedData } from "../utils/storage";
 import { CONFIG_STORAGE_KEY } from "../value";
@@ -11,9 +11,23 @@ const useConfig = () => {
     const data = await loadEncryptedData<Config>(CONFIG_STORAGE_KEY);
     if (data) {
       // Keep initialized false during app startup until initialized() is explicitly called
-      setConfig({ ...data, initialized: false });
+      setConfig({
+        ...data,
+        initialized: false,
+        hapticsEnabled: data.hapticsEnabled ?? true,
+        notifications: {
+          ...DEFAULT_NOTIFICATION_SETTINGS,
+          ...(data.notifications || {}),
+        },
+      });
     } else {
-      const defaultVal: Config = { initialized: false, adsEnabled: true, language: 'ko' };
+      const defaultVal: Config = {
+        initialized: false,
+        adsEnabled: true,
+        language: 'ko',
+        hapticsEnabled: true,
+        notifications: DEFAULT_NOTIFICATION_SETTINGS,
+      };
       await saveEncryptedData(CONFIG_STORAGE_KEY, defaultVal);
       setConfig(defaultVal);
     }

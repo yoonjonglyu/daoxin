@@ -2,8 +2,10 @@ import React from 'react';
 import './TechniqueModal.css';
 import useInventory from '../../hooks/useInventory';
 import useCategory from '../../hooks/useCategory';
+import useConfig from '../../hooks/useConfig';
 import { useTranslation } from '../../utils/i18n';
 import { Technique } from '../../types/inventory';
+import { triggerTap } from '../../services/hapticsService';
 
 interface TechniqueModalProps {
   isOpen: boolean;
@@ -14,6 +16,8 @@ interface TechniqueModalProps {
 const TechniqueModal: React.FC<TechniqueModalProps> = ({ isOpen, onClose, onOpenShop }) => {
   const { inventory, equipTechnique, unequipTechnique, setTechniqueTargetCategory } = useInventory();
   const { categories } = useCategory();
+  const { config } = useConfig();
+  const hapticsEnabled = config.hapticsEnabled !== false;
   const { t } = useTranslation();
 
   if (!isOpen) return null;
@@ -70,7 +74,10 @@ const TechniqueModal: React.FC<TechniqueModalProps> = ({ isOpen, onClose, onOpen
                       <div className="slot-badge">{t('techniqueLevel', { level: tech.tier })}</div>
                       <button 
                         className="unequip-btn"
-                        onClick={() => unequipTechnique(tech.id)}
+                        onClick={() => {
+                          void triggerTap(hapticsEnabled);
+                          void unequipTechnique(tech.id);
+                        }}
                       >
                         {t('unequip')}
                       </button>
@@ -181,7 +188,10 @@ const TechniqueModal: React.FC<TechniqueModalProps> = ({ isOpen, onClose, onOpen
                       {isEquipped ? (
                         <button 
                           className="tech-action-btn unequip"
-                          onClick={() => unequipTechnique(tech.id)}
+                          onClick={() => {
+                            void triggerTap(hapticsEnabled);
+                            void unequipTechnique(tech.id);
+                          }}
                         >
                           {t('unequip')}
                         </button>
@@ -189,7 +199,10 @@ const TechniqueModal: React.FC<TechniqueModalProps> = ({ isOpen, onClose, onOpen
                         <button 
                           className="tech-action-btn equip"
                           disabled={!canEquipMore}
-                          onClick={() => equipTechnique(tech.id)}
+                          onClick={() => {
+                            void triggerTap(hapticsEnabled);
+                            void equipTechnique(tech.id);
+                          }}
                           title={!canEquipMore ? t('maxSlotsReached', { max: maxSlots }) : undefined}
                         >
                           {t('equip')}

@@ -175,6 +175,165 @@
   box-shadow: 0 0 12px rgba(212, 175, 55, 0.15);
 }
 
+/* 알림 및 진동 토글 UI */
+.settings-toggle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.settings-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.settings-toggle-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.settings-toggle-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.settings-toggle-desc {
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--text-dim);
+}
+
+.settings-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 46px;
+  height: 26px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.settings-switch.active {
+  background: linear-gradient(135deg, var(--jade-green) 0%, #3d7a35 100%);
+  border-color: rgba(212, 175, 55, 0.6);
+  box-shadow: 0 0 10px rgba(45, 90, 39, 0.45);
+}
+
+.settings-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #d1d5db;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.settings-switch.active .settings-switch-thumb {
+  transform: translateX(20px);
+  background: var(--gold-leaf);
+}
+
+.notification-sub-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(12, 12, 16, 0.7);
+  border: 1px solid rgba(212, 175, 55, 0.16);
+}
+
+.notification-sub-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.notification-sub-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.83rem;
+  color: var(--text-main);
+  cursor: pointer;
+  flex: 1;
+  min-width: 150px;
+}
+
+.notification-sub-check input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--jade-green);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.notification-time-input {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  border-radius: 8px;
+  color: var(--gold-leaf);
+  padding: 5px 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  outline: none;
+  flex-shrink: 0;
+}
+
+.notification-time-input:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.notification-test-btn {
+  margin-top: 2px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: rgba(212, 175, 55, 0.1);
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  color: var(--gold-leaf);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.notification-test-btn:hover:not(:disabled) {
+  background: rgba(212, 175, 55, 0.2);
+  box-shadow: 0 0 12px rgba(212, 175, 55, 0.2);
+}
+
+.notification-test-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.settings-native-note {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--text-dim);
+  line-height: 1.45;
+  opacity: 0.85;
+}
+
 /* 백업 버튼 */
 .backup-buttons {
   display: flex;

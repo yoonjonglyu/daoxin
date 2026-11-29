@@ -5,7 +5,9 @@ import './ExitAdModal.css';
 import { useAds } from '../../providers/ads/AdsProvider';
 import { useTranslation } from '../../utils/i18n';
 import useInventory from '../../hooks/useInventory';
+import useConfig from '../../hooks/useConfig';
 import AdConfirmModal from '../ads/AdConfirmModal';
+import { triggerSuccess, triggerWarning } from '../../services/hapticsService';
 
 export interface ExitAdModalProps {
   isOpen: boolean;
@@ -17,6 +19,8 @@ export interface ExitAdModalProps {
 const ExitAdModal: React.FC<ExitAdModalProps> = ({ isOpen, onClose, onConfirm, onOpenShop }) => {
   const { showInterstitial, showRewardedAd } = useAds();
   const { activateExpBoost, addSpiritStones } = useInventory();
+  const { config } = useConfig();
+  const hapticsEnabled = config.hapticsEnabled !== false;
   const { t } = useTranslation();
   const [isAdLoading, setIsAdLoading] = useState(false);
   const [rewardToast, setRewardToast] = useState<{
@@ -56,6 +60,7 @@ const ExitAdModal: React.FC<ExitAdModalProps> = ({ isOpen, onClose, onConfirm, o
         // 비약(청심환 24시간 부스트) 활성화 및 보너스 영석 20개 지급
         await activateExpBoost(24);
         await addSpiritStones(20);
+        void triggerSuccess(hapticsEnabled);
         
         setRewardToast({ message: t('exitModalRewardSuccess'), type: 'success' });
         setTimeout(() => {
@@ -64,10 +69,12 @@ const ExitAdModal: React.FC<ExitAdModalProps> = ({ isOpen, onClose, onConfirm, o
           onOpenShop?.();
         }, 1200);
       } else {
+        void triggerWarning(hapticsEnabled);
         showErrorToast(t('adWatchFailed'));
       }
     } catch (err) {
       console.error('Reward claim error:', err);
+      void triggerWarning(hapticsEnabled);
       showErrorToast(t('adWatchFailed'));
     } finally {
       setIsAdLoading(false);

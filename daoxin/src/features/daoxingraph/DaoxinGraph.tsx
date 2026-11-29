@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useAtomValue } from 'jotai';
 import './DaoxinGraph.css';
 
 import CGraph from '../../components/cgraph/CGraph';
@@ -6,6 +7,8 @@ import CGraph from '../../components/cgraph/CGraph';
 import useDaoxin from '../../hooks/useDaoxin';
 import useSchedule from '../../hooks/useSchedule';
 import { MAX_GAUGE } from '../../value';
+import { ConfigAtom } from '../../store/config';
+import { triggerBreakthrough } from '../../services/hapticsService';
 
 import { useTranslation } from '../../utils/i18n';
 
@@ -24,6 +27,9 @@ const DaoXinGraph: React.FC<DaoXinGraphProps> = () => {
   const { dao } = useDaoxin();
   const { schedules } = useSchedule();
   const { t } = useTranslation();
+  const appConfig = useAtomValue(ConfigAtom);
+  const hapticsEnabledRef = useRef(appConfig.hapticsEnabled !== false);
+  hapticsEnabledRef.current = appConfig.hapticsEnabled !== false;
 
   const [isFeedback, setIsFeedback] = useState(false);
   const [isBreakthrough, setIsBreakthrough] = useState(false);
@@ -47,6 +53,7 @@ const DaoXinGraph: React.FC<DaoXinGraphProps> = () => {
     // 경지가 상승했는지 감지 (이전 경지 이름과 다를 경우)
     if (prevStageLabel.current !== currentStage.label && dao.gauge > 0) {
       setIsBreakthrough(true);
+      void triggerBreakthrough(hapticsEnabledRef.current);
       const timer = setTimeout(() => setIsBreakthrough(false), 3000); // 3초간 연출
       prevStageLabel.current = currentStage.label;
       return () => clearTimeout(timer);

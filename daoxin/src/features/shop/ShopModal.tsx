@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import './ShopModal.css';
 import useInventory from '../../hooks/useInventory';
+import useConfig from '../../hooks/useConfig';
 import { useAds } from '../../providers/ads/AdsProvider';
 import { useTranslation } from '../../utils/i18n';
 import { ShopItem } from '../../types/inventory';
 import AdConfirmModal from '../../components/ads/AdConfirmModal';
+import { triggerSuccess, triggerWarning } from '../../services/hapticsService';
 
 interface ShopModalProps {
   isOpen: boolean;
@@ -14,6 +16,8 @@ interface ShopModalProps {
 
 const ShopModal: React.FC<ShopModalProps> = ({ isOpen, onClose, onOpenTechniques }) => {
   const { inventory, shopItems, buyShopItem, addSpiritStones } = useInventory();
+  const { config } = useConfig();
+  const hapticsEnabled = config.hapticsEnabled !== false;
   const { showRewardedAd } = useAds();
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<'manuals' | 'elixirs'>('manuals');
@@ -32,6 +36,7 @@ const ShopModal: React.FC<ShopModalProps> = ({ isOpen, onClose, onOpenTechniques
 
   const handleBuy = async (item: ShopItem) => {
     if (inventory.spiritStones < item.price) {
+      void triggerWarning(hapticsEnabled);
       showFeedback(t('notEnoughStones'));
       return;
     }
@@ -39,8 +44,10 @@ const ShopModal: React.FC<ShopModalProps> = ({ isOpen, onClose, onOpenTechniques
     const result = await buyShopItem(item);
     const itemName = item.nameKey ? t(item.nameKey as any) : item.name;
     if (result.success) {
+      void triggerSuccess(hapticsEnabled);
       showFeedback(t('purchaseSuccess', { name: itemName }));
     } else {
+      void triggerWarning(hapticsEnabled);
       showFeedback(result.message);
     }
   };
@@ -55,12 +62,15 @@ const ShopModal: React.FC<ShopModalProps> = ({ isOpen, onClose, onOpenTechniques
       const success = await showRewardedAd();
       if (success) {
         await addSpiritStones(30);
+        void triggerSuccess(hapticsEnabled);
         showFeedback(t('rewardReceived'));
       } else {
+        void triggerWarning(hapticsEnabled);
         showFeedback(t('adWatchFailed'));
       }
     } catch (err) {
       console.error('Ad charge failed:', err);
+      void triggerWarning(hapticsEnabled);
       showFeedback(t('adWatchFailed'));
     } finally {
       setIsAdCharging(false);

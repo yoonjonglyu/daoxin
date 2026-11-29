@@ -5,11 +5,14 @@ import { saveEncryptedData, loadEncryptedData } from '../utils/storage';
 import { INVENTORY_STORAGE_KEY, DEFAULT_INVENTORY, DAOXIN_SHOP_ITEMS } from '../value';
 import { findTechniquePreset } from '../services/techniqueService';
 import { useTranslation } from '../utils/i18n';
+import { ConfigAtom, DEFAULT_NOTIFICATION_SETTINGS } from '../store/config';
+import { scheduleBoostExpiryNotification } from '../services/notificationService';
 
 export const useInventory = () => {
   const [inventory, setInventory] = useAtom(inventoryAtom);
   const spiritStones = useAtomValue(spiritStonesAtom);
   const equippedTechniques = useAtomValue(equippedTechniquesAtom);
+  const appConfig = useAtomValue(ConfigAtom);
   const { t } = useTranslation();
 
   const saveInventory = async (next: UserInventory) => {
@@ -155,16 +158,22 @@ export const useInventory = () => {
         const boostDurationHours = item.effectValue || 24;
         const now = new Date();
         now.setHours(now.getHours() + boostDurationHours);
+        const expBoostUntil = now.toISOString();
 
         const next: UserInventory = {
           ...inventory,
           spiritStones: inventory.spiritStones - item.price,
           consumables: {
             ...inventory.consumables,
-            expBoostUntil: now.toISOString(),
+            expBoostUntil,
           },
         };
         await saveInventory(next);
+        void scheduleBoostExpiryNotification(
+          expBoostUntil,
+          appConfig.notifications || DEFAULT_NOTIFICATION_SETTINGS,
+          appConfig.language || 'ko',
+        );
         return { success: true, message: t('purchaseSuccess', { name: itemName }) };
       }
     }
@@ -178,15 +187,21 @@ export const useInventory = () => {
   const activateExpBoost = async (hours = 24) => {
     const now = new Date();
     now.setHours(now.getHours() + hours);
+    const expBoostUntil = now.toISOString();
 
     const next: UserInventory = {
       ...inventory,
       consumables: {
         ...inventory.consumables,
-        expBoostUntil: now.toISOString(),
+        expBoostUntil,
       },
     };
     await saveInventory(next);
+    void scheduleBoostExpiryNotification(
+      expBoostUntil,
+      appConfig.notifications || DEFAULT_NOTIFICATION_SETTINGS,
+      appConfig.language || 'ko',
+    );
   };
 
   /**

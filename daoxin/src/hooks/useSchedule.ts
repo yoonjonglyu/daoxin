@@ -20,6 +20,8 @@ import useCategory from './useCategory';
 import useActivityLog from './useActivityLog';
 import useInventory from './useInventory';
 import { calculateCultivationReward, trainEquippedTechniques } from '../services/techniqueService';
+import { ConfigAtom } from '../store/config';
+import { triggerStamp, triggerSuccess, triggerTap } from '../services/hapticsService';
 
 import { DAOXIN_DEFAULT_SCHEDULES, getTodayString, SCHEDULE_STORAGE_KEY } from '../value';
 
@@ -29,6 +31,8 @@ const useSchedule = () => {
   const goalSchedules = useAtomValue(GoalSchedules);
   const intervalSchedules = useAtomValue(IntervalSchedules);
   const periodicSchedules = useAtomValue(PeriodicSchedules);
+  const config = useAtomValue(ConfigAtom);
+  const hapticsEnabled = config.hapticsEnabled !== false;
   const { dao, updateDao } = useDaoxin();
   const { categories, addCategoryExp } = useCategory();
   const { addLog } = useActivityLog();
@@ -127,6 +131,12 @@ const useSchedule = () => {
       });
     }
 
+    if (earnedGauge > 0) {
+      void triggerSuccess(hapticsEnabled);
+    } else if (earnedExp > 0) {
+      void triggerStamp(hapticsEnabled);
+    }
+
     setSchedules(next);
     saveEncryptedData(SCHEDULE_STORAGE_KEY, next);
   };
@@ -140,6 +150,7 @@ const useSchedule = () => {
   };
 
   const deleteSchedule = (id: string) => {
+    void triggerTap(hapticsEnabled);
     const next = schedules.filter((s) => s.id !== id);
     setSchedules(next);
     saveEncryptedData(SCHEDULE_STORAGE_KEY, next);
