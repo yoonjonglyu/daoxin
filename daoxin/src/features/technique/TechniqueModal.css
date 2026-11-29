@@ -57,6 +57,7 @@
 }
 
 .technique-modal-title {
+  font-family: var(--font-serif);
   font-size: 1.25rem;
   font-weight: 700;
   color: var(--gold-leaf, #d4af37);

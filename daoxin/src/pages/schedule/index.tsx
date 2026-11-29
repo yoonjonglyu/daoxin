@@ -14,6 +14,7 @@ import useSchedule from '../../hooks/useSchedule';
 import useCategory from '../../hooks/useCategory';
 import { getIntervalRemainingDays } from '../../utils/date';
 import { useTranslation } from '../../utils/i18n';
+import { CalendarInkIcon, SwordIcon } from '../../components/icons/InkIcons';
 
 
 const SchedulePage: FC = () => {
@@ -169,7 +170,10 @@ const SchedulePage: FC = () => {
     <div className='schedule-container'>
       {/* HEADER */}
       <div className='header'>
-        <div className='header-title'>{t('manageManuals')}</div>
+        <div className='header-title'>
+          <SwordIcon size={22} />
+          <span>{t('manageManuals')}</span>
+        </div>
         <div className='header-subtitle'>
           {t('manualsSubtitle')}
         </div>
@@ -312,7 +316,9 @@ const SchedulePage: FC = () => {
       {/* Empty State for no schedules */}
       {schedules.length === 0 && (
         <div className='empty-state'>
-          <span className='empty-icon'>📅</span>
+          <span className='empty-icon'>
+            <CalendarInkIcon size={32} />
+          </span>
           <p className='empty-text'>{t('noManualsTitle')}</p>
           <p className='empty-subtext'>
             {t('noManualsSub')}

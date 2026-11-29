@@ -1,5 +1,5 @@
 import { loadEncryptedData, saveEncryptedData } from './storage';
-import { DAOXIN, SCHEDULE_STORAGE_KEY, CATEGORY_STORAGE_KEY, LOG_STORAGE_KEY, INVENTORY_STORAGE_KEY } from '../value';
+import { DAOXIN, SCHEDULE_STORAGE_KEY, CATEGORY_STORAGE_KEY, LOG_STORAGE_KEY, INVENTORY_STORAGE_KEY, REFLECTION_STORAGE_KEY } from '../value';
 
 export interface DaoxinBackupData {
   daoxin: any;
@@ -7,6 +7,7 @@ export interface DaoxinBackupData {
   categories: any[];
   logs: any[];
   inventory?: any;
+  reflections?: any[];
   version: string;
   exportedAt: string;
 }
@@ -17,6 +18,7 @@ export const exportAllData = async (): Promise<DaoxinBackupData> => {
   const categories = await loadEncryptedData<any[]>(CATEGORY_STORAGE_KEY);
   const logs = await loadEncryptedData<any[]>(LOG_STORAGE_KEY);
   const inventory = await loadEncryptedData<any>(INVENTORY_STORAGE_KEY);
+  const reflections = await loadEncryptedData<any[]>(REFLECTION_STORAGE_KEY);
   
   return {
     daoxin,
@@ -24,7 +26,8 @@ export const exportAllData = async (): Promise<DaoxinBackupData> => {
     categories: categories || [],
     logs: logs || [],
     inventory: inventory || null,
-    version: '2.1.0',
+    reflections: reflections || [],
+    version: '2.2.0',
     exportedAt: new Date().toISOString()
   };
 };
@@ -46,6 +49,9 @@ export const importAllData = async (backup: DaoxinBackupData): Promise<boolean> 
     await saveEncryptedData(LOG_STORAGE_KEY, backup.logs || []);
     if (backup.inventory) {
       await saveEncryptedData(INVENTORY_STORAGE_KEY, backup.inventory);
+    }
+    if (Array.isArray(backup.reflections)) {
+      await saveEncryptedData(REFLECTION_STORAGE_KEY, backup.reflections);
     }
     return true;
   } catch (err) {

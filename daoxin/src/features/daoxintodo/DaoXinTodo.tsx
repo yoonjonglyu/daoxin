@@ -2,6 +2,7 @@ import React from 'react';
 import useSchedule from '../../hooks/useSchedule';
 
 import { useTranslation } from '../../utils/i18n';
+import { ScrollIcon } from '../../components/icons/InkIcons';
 
 const DaoXinTodo: React.FC = () => {
   const { habitSchedules, completeSchedule } = useSchedule();
@@ -10,7 +11,9 @@ const DaoXinTodo: React.FC = () => {
   if (habitSchedules.length === 0) {
     return (
       <div className="empty-state">
-        <span className="empty-icon">📜</span>
+        <span className="empty-icon">
+          <ScrollIcon size={32} />
+        </span>
         <p className="empty-text">{t('emptytodo')}</p>
         <p className="empty-subtext">{t('emptytodoSubtext')}</p>
       </div>

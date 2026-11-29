@@ -5,6 +5,8 @@ import './main.css';
 import DaoXinGraph from '../../features/daoxingraph/DaoxinGraph';
 import DaoXinTodo from '../../features/daoxintodo/DaoXinTodo';
 import DaoXinSchedule from '../../features/daoxinschedule/DaoXinSchedule';
+import DailyHwaduCard from '../../features/reflection/DailyHwaduCard';
+import DailyReflectionCard from '../../features/reflection/DailyReflectionCard';
 import useDaoxin from '../../hooks/useDaoxin';
 import { MAX_GAUGE } from '../../value';
 import { useTranslation } from '../../utils/i18n';
@@ -43,6 +45,9 @@ const MainPage: FC = () => {
         </p>
       </section>
 
+      {/* DAILY HWADU & BREATHING */}
+      <DailyHwaduCard />
+
       {/* HABIT */}
       <section className='content-section'>
         <h3 className='section-title'>{t('todaysCultivation')}</h3>
@@ -53,6 +58,9 @@ const MainPage: FC = () => {
       <section className='content-section'>
         <DaoXinSchedule />
       </section>
+
+      {/* ONE-LINE REFLECTION */}
+      <DailyReflectionCard />
     </div>
   );
 };

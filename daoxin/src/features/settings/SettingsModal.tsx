@@ -708,7 +708,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
                   <span className='app-info-row-label'>
                     {config.language === 'en' ? 'Version' : '버전'}
                   </span>
-                  <span className='app-info-row-value'>v2.1.0</span>
+                  <span className='app-info-row-value'>v2.2.0</span>
                 </div>
                 <div className='app-info-row'>
                   <span className='app-info-row-label'>

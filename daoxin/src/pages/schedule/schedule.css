@@ -12,6 +12,10 @@
 }
 
 .schedule-container .header-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-serif);
   font-size: 24px;
   font-weight: 800;
   color: var(--gold-leaf);
@@ -133,6 +137,7 @@
 }
 
 .schedule-container .section-title {
+  font-family: var(--font-serif);
   font-size: 1.1rem;
   font-weight: 700;
   margin-bottom: 12px;

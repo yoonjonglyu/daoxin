@@ -82,12 +82,16 @@
 }
 
 .exit-modal-icon {
-  font-size: 1.6rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold-leaf);
   animation: spinSlow 8s linear infinite;
 }
 
 .exit-modal-title {
   margin: 0;
+  font-family: var(--font-serif);
   font-size: 1.15rem;
   font-weight: 700;
   color: var(--gold-leaf);

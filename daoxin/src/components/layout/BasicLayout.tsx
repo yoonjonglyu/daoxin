@@ -12,6 +12,15 @@ import TechniqueModal from '../../features/technique/TechniqueModal';
 import ShopModal from '../../features/shop/ShopModal';
 import useInventory from '../../hooks/useInventory';
 import { useTranslation } from '../../utils/i18n';
+import {
+  BookIcon,
+  GearIcon,
+  PavilionIcon,
+  ScrollIcon,
+  SpiritStoneIcon,
+  SwordIcon,
+  TaijiIcon,
+} from '../icons/InkIcons';
 
 export interface BasicLayoutProps {
   children?: React.ReactNode;
@@ -144,7 +153,9 @@ const BasicLayout: React.FC<BasicLayoutProps> = ({ children, onSettingsClick }) 
           title={t('spiritStones')}
           aria-label={t('spiritStones')}
         >
-          <span className="stone-gem-icon">💎</span>
+          <span className="stone-gem-icon">
+            <SpiritStoneIcon size={16} />
+          </span>
           <span className="stone-count-text">{inventory.spiritStones}</span>
         </button>
 
@@ -155,7 +166,7 @@ const BasicLayout: React.FC<BasicLayoutProps> = ({ children, onSettingsClick }) 
             title={t('manageTechniques')}
             aria-label={t('manageTechniques')}
           >
-            📖
+            <BookIcon size={17} />
           </button>
           <button
             className="top-action-icon-btn"
@@ -163,7 +174,7 @@ const BasicLayout: React.FC<BasicLayoutProps> = ({ children, onSettingsClick }) 
             title={t('shopTitle')}
             aria-label={t('shopTitle')}
           >
-            🏛️
+            <PavilionIcon size={17} />
           </button>
           <button
             id="settings-trigger-btn"
@@ -172,7 +183,7 @@ const BasicLayout: React.FC<BasicLayoutProps> = ({ children, onSettingsClick }) 
             title={t('settings')}
             aria-label="Open Settings"
           >
-            ⚙️
+            <GearIcon size={17} />
           </button>
         </div>
       </header>
@@ -198,21 +209,27 @@ const BasicLayout: React.FC<BasicLayoutProps> = ({ children, onSettingsClick }) 
           to="/" 
           className={`nav-item ${location.pathname === '/' ? 'active' : ''}`}
         >
-          <span className="nav-icon">☯️</span>
+          <span className="nav-icon">
+            <TaijiIcon size={20} />
+          </span>
           <span className="nav-label">{t('practice')}</span>
         </Link>
         <Link 
           to="/category" 
           className={`nav-item ${location.pathname === '/category' ? 'active' : ''}`}
         >
-          <span className="nav-icon">📜</span>
+          <span className="nav-icon">
+            <ScrollIcon size={20} />
+          </span>
           <span className="nav-label">{t('realm')}</span>
         </Link>
         <Link 
           to="/schedule" 
           className={`nav-item ${location.pathname === '/schedule' ? 'active' : ''}`}
         >
-          <span className="nav-icon">⚔️</span>
+          <span className="nav-icon">
+            <SwordIcon size={20} />
+          </span>
           <span className="nav-label">{t('manual')}</span>
         </Link>
       </nav>

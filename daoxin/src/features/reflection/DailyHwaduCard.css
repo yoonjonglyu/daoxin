@@ -1,0 +1,84 @@
+.daily-hwadu-card {
+  position: relative;
+  text-align: left;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: linear-gradient(155deg, rgba(22, 22, 28, 0.9) 0%, rgba(13, 13, 17, 0.96) 100%);
+  border: 1px solid rgba(212, 175, 55, 0.18);
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hwadu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hwadu-label-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--gold-leaf);
+  opacity: 0.85;
+}
+
+.hwadu-icon {
+  flex-shrink: 0;
+}
+
+.hwadu-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
+.hwadu-breath-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(212, 175, 55, 0.08);
+  border: 1px solid rgba(212, 175, 55, 0.25);
+  color: var(--text-dim);
+  font-size: 0.72rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.hwadu-breath-btn:hover {
+  border-color: var(--gold-leaf);
+  color: var(--gold-leaf);
+  background: rgba(212, 175, 55, 0.14);
+}
+
+.hwadu-quote {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(0.95rem, 3.6vw, 1.06rem);
+  line-height: 1.7;
+  color: #e5e7eb;
+  font-weight: 500;
+  word-break: keep-all;
+}
+
+.hwadu-source {
+  font-size: 0.76rem;
+  color: var(--text-dim);
+  text-align: right;
+  font-family: var(--font-serif);
+  opacity: 0.85;
+}
+
+@media (max-width: 400px) {
+  .daily-hwadu-card {
+    padding: 13px 14px;
+    gap: 8px;
+  }
+}

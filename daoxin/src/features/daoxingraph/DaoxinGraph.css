@@ -18,7 +18,9 @@
 }
 
 .bagua-symbol {
-  font-size: 120px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: var(--gold-leaf);
   filter: drop-shadow(0 0 20px var(--gold-leaf));
   animation: bagua-rotate 3s ease-out;
@@ -26,6 +28,7 @@
 }
 
 .breakthrough-text {
+  font-family: var(--font-serif);
   font-size: clamp(1.1rem, 3.8vw, 1.5rem);
   color: var(--gold-leaf);
   margin-top: 20px;
@@ -36,6 +39,7 @@
 }
 
 .new-rank-text {
+  font-family: var(--font-serif);
   font-size: clamp(1.8rem, 6vw, 2.5rem);
   font-weight: 900;
   color: white;
@@ -150,6 +154,7 @@
 }
 
 .core-value {
+  font-family: var(--font-serif);
   font-size: clamp(16px, 4.5vw, 22px);
   line-height: 1.25;
   font-weight: 900;

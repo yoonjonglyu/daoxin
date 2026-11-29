@@ -9,6 +9,7 @@ import useSchedule from '../../hooks/useSchedule';
 
 import { getIntervalRemainingDays } from '../../utils/date';
 import { useTranslation } from '../../utils/i18n';
+import { CalendarInkIcon } from '../../components/icons/InkIcons';
 
 const DaoXinSchedule: FC = () => {
   const { schedules, completeSchedule, initSchedules } = useSchedule();
@@ -44,7 +45,9 @@ const DaoXinSchedule: FC = () => {
   if (sections.length === 0) {
     return (
       <div className='empty-state'>
-        <span className='empty-icon'>📅</span>
+        <span className='empty-icon'>
+          <CalendarInkIcon size={32} />
+        </span>
         <p className='empty-text'>{t('empty')}</p>
         <p className='empty-subtext'>
           {t('emptySubtext')}

@@ -8,6 +8,7 @@ import useInventory from '../../hooks/useInventory';
 import useConfig from '../../hooks/useConfig';
 import AdConfirmModal from '../ads/AdConfirmModal';
 import { triggerSuccess, triggerWarning } from '../../services/hapticsService';
+import { TaijiIcon } from '../icons/InkIcons';
 
 export interface ExitAdModalProps {
   isOpen: boolean;
@@ -91,7 +92,9 @@ const ExitAdModal: React.FC<ExitAdModalProps> = ({ isOpen, onClose, onConfirm, o
         <div className="corner-decor bottom-right"></div>
 
         <div className="exit-modal-header">
-          <span className="exit-modal-icon">☯️</span>
+          <span className="exit-modal-icon">
+            <TaijiIcon size={22} />
+          </span>
           <h3 className="exit-modal-title">{t('exitmodalTitle')}</h3>
         </div>
 

@@ -7,6 +7,8 @@ import useDaoxin from '../../hooks/useDaoxin';
 import useCategory from '../../hooks/useCategory';
 import useSchedule from '../../hooks/useSchedule';
 import useActivityLog from '../../hooks/useActivityLog';
+import useReflection from '../../hooks/useReflection';
+import { BrushIcon, ScrollIcon, TaijiIcon } from '../../components/icons/InkIcons';
 
 import {
   getCategoryLevelInfo,
@@ -28,9 +30,11 @@ const CategoryPage: FC = () => {
   } = useCategory();
   const { schedules } = useSchedule();
   const { dailyStats, weeklyStats, monthlyStats } = useActivityLog();
+  const { reflections } = useReflection();
 
   const [newCatName, setNewCatName] = useState('');
   const [statPeriod, setStatPeriod] = useState<'daily' | 'weekly' | 'monthly'>('daily');
+  const [showAllReflections, setShowAllReflections] = useState(false);
 
   const handleAddCategory = () => {
     if (!newCatName.trim()) return;
@@ -129,7 +133,10 @@ const CategoryPage: FC = () => {
     <div className='category-container'>
       {/* HEADER */}
       <div className='header'>
-        <div className='header-title'>{t('cultivationStats')}</div>
+        <div className='header-title'>
+          <ScrollIcon size={22} />
+          <span>{t('cultivationStats')}</span>
+        </div>
         <div className='header-subtitle'>
           {t('statsSubtitle')}
         </div>
@@ -278,10 +285,42 @@ const CategoryPage: FC = () => {
                 key={idx}
                 className={`task-item ${item.completed ? 'completed' : ''}`}>
                 <span>{item.todo}</span>
-                {item.completed && <span className='check-icon'>☯️</span>}
+                {item.completed && (
+                  <span className='check-icon'>
+                    <TaijiIcon size={15} />
+                  </span>
+                )}
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* RECENT ONE-LINE REFLECTIONS */}
+      <div className='section-title'>
+        <BrushIcon size={15} className='section-title-icon' />
+        <span>{t('recentReflectionsTitle')}</span>
+      </div>
+      {reflections.length === 0 ? (
+        <div className='reflection-history-empty'>{t('noReflectionsYet')}</div>
+      ) : (
+        <div className='reflection-history-list'>
+          {(showAllReflections ? reflections : reflections.slice(0, 5)).map((entry) => (
+            <div key={entry.date} className='reflection-history-card'>
+              <span className='reflection-history-date'>{entry.date}</span>
+              <p className='reflection-history-text'>{entry.text}</p>
+            </div>
+          ))}
+          {reflections.length > 5 && (
+            <button
+              type='button'
+              className='reflection-history-toggle'
+              onClick={() => setShowAllReflections((prev) => !prev)}>
+              {showAllReflections
+                ? t('showLessReflections')
+                : t('showMoreReflections', { count: reflections.length - 5 })}
+            </button>
+          )}
         </div>
       )}
     </div>

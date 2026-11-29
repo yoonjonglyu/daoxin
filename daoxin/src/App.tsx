@@ -6,6 +6,7 @@ import './App.css';
 import router from './pages/index';
 
 import SettingsModal from './features/settings/SettingsModal';
+import RecoveryRitualModal from './components/recovery/RecoveryRitualModal';
 
 import useConfig from './hooks/useConfig';
 import useDaoxin from './hooks/useDaoxin';
@@ -13,6 +14,7 @@ import useSchedule from './hooks/useSchedule';
 import useCategory from './hooks/useCategory';
 import useActivityLog from './hooks/useActivityLog';
 import useInventory from './hooks/useInventory';
+import useReflection from './hooks/useReflection';
 import { DEFAULT_NOTIFICATION_SETTINGS } from './store/config';
 import { syncDailyNotifications } from './services/notificationService';
 
@@ -22,6 +24,7 @@ function App() {
   const { initCategories } = useCategory();
   const { initLogs } = useActivityLog();
   const { initInventory } = useInventory();
+  const { initReflections } = useReflection();
   const { initialized, config, initConfig } = useConfig();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
@@ -37,6 +40,7 @@ const handleinit = async () => {
   await initCategories();
   await initLogs();
   await initInventory();
+  await initReflections();
   await initialized();
 }
 
@@ -81,6 +85,7 @@ const handleinit = async () => {
     <div className='wrap'>
       <RouterProvider router={appRouter} />
       <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
+      <RecoveryRitualModal />
     </div>
   );
 }

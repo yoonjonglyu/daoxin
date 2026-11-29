@@ -9,6 +9,7 @@ import useSchedule from '../../hooks/useSchedule';
 import { MAX_GAUGE } from '../../value';
 import { ConfigAtom } from '../../store/config';
 import { triggerBreakthrough } from '../../services/hapticsService';
+import { TaijiIcon } from '../../components/icons/InkIcons';
 
 import { useTranslation } from '../../utils/i18n';
 
@@ -78,7 +79,9 @@ const DaoXinGraph: React.FC<DaoXinGraphProps> = () => {
       {/* 파경(Breakthrough) 연출 레이어 */}
       {isBreakthrough && (
         <div className="breakthrough-overlay">
-          <div className="bagua-symbol">☯️</div>
+          <div className="bagua-symbol">
+            <TaijiIcon size={96} />
+          </div>
           <div className="breakthrough-text">{t('breakthroughText')}</div>
           <div className="new-rank-text">{label}</div>
         </div>

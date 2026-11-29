@@ -46,7 +46,7 @@ export const translations = {
     intervalTime: '일 후 가능',
     
     // Category Page
-    cultivationStats: '📜 정진 현황',
+    cultivationStats: '정진 현황',
     statsSubtitle: '현재까지 쌓아온 공력과 경지를 확인합니다',
     currentDaoMind: '현재의 도심(道心)',
     todayProgressRate: '금일 정진율',
@@ -69,7 +69,7 @@ export const translations = {
     duplicateCategory: '이미 존재하는 카테고리 이름입니다.',
     
     // Schedule Page
-    manageManuals: '📜 수행 비급 관리',
+    manageManuals: '수행 비급 관리',
     manualsSubtitle: '수행 첩지를 작성하고 자신만의 정진 길을 설계하십시오.',
     constant: '상시(常時)',
     greatTask: '대업(大業)',
@@ -116,7 +116,7 @@ export const translations = {
     adConsentSuccess: '개인정보 동의 설정이 갱신되었습니다.',
     adConsentNotAvailable: '현재 변경 가능한 동의 양식이 없거나 지원되지 않는 지역입니다.',
     developerEmail: '개발자 문의: yunjonglyu@gmail.com',
-    appVersion: '앱 버전: v2.0.0',
+    appVersion: '앱 버전: v2.2.0',
     importSuccess: '데이터를 성공적으로 불러왔습니다. 앱을 다시 로드합니다.',
     importError: '데이터 불러오기 실패: 올바르지 않은 파일 형식입니다.',
     driveSyncInfo: '동기화 진행 시 로컬의 모든 정진 기록이 구글 드라이브에 안전하게 백업 및 동기화됩니다. 다른 기기에서도 동일한 데이터로 이어받아 정진할 수 있습니다.',
@@ -207,6 +207,34 @@ export const translations = {
     minutesOnlyLeft: '{minutes}분 남음',
     inactiveBuff: '미복용 (효과 없음)',
     boostActiveStatus: '공력 2배 적용 중',
+
+    // Daily Hwadu, One-Line Reflection & Breathing Recovery
+    dailyHwaduLabel: '오늘의 화두',
+    breathingShortcut: '조식(호흡)',
+    dailyReflectionTitle: '오늘의 한 줄 수행록',
+    dailyReflectionPrompt: '오늘의 마음과 정진을 고요히 한 줄로 갈무리해 보세요.',
+    dailyReflectionCompletedPrompt: '금일의 상시 정진을 마쳤습니다. 오늘의 성찰을 한 줄로 남겨보세요.',
+    reflectionPlaceholder: '오늘의 마음 상태나 깨달은 점을 조용히 적어보세요...',
+    sealReflection: '기록 봉인',
+    editReflection: '다시 적기',
+    reflectionSealed: '수행록에 갈무리되었습니다.',
+    recentReflectionsTitle: '지나온 수행록',
+    noReflectionsYet: '아직 남겨진 수행록이 없습니다.',
+    showMoreReflections: '이전 기록 더 보기 ({count})',
+    showLessReflections: '접기',
+    recoveryTitle: '숨을 고르고 다시 시작하기',
+    recoveryManualTitle: '조식(調息) · 공명 호흡',
+    recoveryDescMissed: '{days}일간 자리가 비어 기운이 잠시 흩어졌습니다. 스스로를 탓하지 말고, 한 차례 호흡을 고른 뒤 오늘의 정진을 이어가세요.',
+    recoveryDescShielded: '{days}일간 자리가 비었으나 보심단과 심법이 {streak}일 연속 정진을 지켜주었습니다. 숨을 고르고 오늘의 수련을 이어가세요.',
+    recoveryDescManual: '분당 6회 공명 리듬(들숨 4초 · 날숨 6초)에 맞춰 호흡하며 마음을 고요히 가라앉혀 보세요.',
+    breathIdle: '마음을 모으고 시작하세요',
+    breathInhale: '들이쉬기 (4초)',
+    breathExhale: '천천히 내쉬기 (6초)',
+    breathComplete: '기운이 고요히 모였습니다',
+    startBreathing: '호흡 시작하기',
+    breatheAgain: '한 번 더 호흡하기',
+    skipBreathing: '건너뛰고 정진하기',
+    resumeCultivation: '정진 이어가기',
   },
   en: {
     // Basic Layout / Common
@@ -248,7 +276,7 @@ export const translations = {
     periodiccount: 'times',
     intervalTime: 'days later',
     // Category Page
-    cultivationStats: '📜 Cultivation Progress',
+    cultivationStats: 'Cultivation Progress',
     statsSubtitle: 'View your accumulated cultivation Qi and Realm levels.',
     currentDaoMind: 'Current Dao Mind',
     todayProgressRate: "Today's Progress",
@@ -272,7 +300,7 @@ export const translations = {
     duplicateCategory: 'Category name already exists.',
     
     // Schedule Page
-    manageManuals: '📜 Cultivation Manuals',
+    manageManuals: 'Cultivation Manuals',
     manualsSubtitle: 'Write your manuals and design your own path of devotion.',
     constant: 'Constant',
     greatTask: 'Great Task',
@@ -319,7 +347,7 @@ export const translations = {
     adConsentSuccess: 'Privacy consent settings updated.',
     adConsentNotAvailable: 'No consent form available or not applicable in your region.',
     developerEmail: 'Contact Developer: yunjonglyu@gmail.com',
-    appVersion: 'Version: v2.0.0',
+    appVersion: 'Version: v2.2.0',
     importSuccess: 'Data imported successfully! Reloading the app...',
     importError: 'Import failed: Invalid file format.',
     driveSyncInfo: 'Syncing backs up all your local devotion records to your Google Drive securely. You can resume your cultivation on other devices using the same data.',
@@ -410,6 +438,34 @@ export const translations = {
     minutesOnlyLeft: '{minutes}m left',
     inactiveBuff: 'Inactive',
     boostActiveStatus: '2x Qi Active',
+
+    // Daily Hwadu, One-Line Reflection & Breathing Recovery
+    dailyHwaduLabel: "Today's Contemplation",
+    breathingShortcut: 'Breathe',
+    dailyReflectionTitle: 'One-Line Reflection',
+    dailyReflectionPrompt: 'Quietly gather today’s mind and practice into a single line.',
+    dailyReflectionCompletedPrompt: 'Daily habits complete. Leave one quiet line of reflection for today.',
+    reflectionPlaceholder: 'Note a brief thought or realization from today’s practice...',
+    sealReflection: 'Seal Entry',
+    editReflection: 'Edit',
+    reflectionSealed: 'Sealed in your cultivation log.',
+    recentReflectionsTitle: 'Past Reflections',
+    noReflectionsYet: 'No reflections recorded yet.',
+    showMoreReflections: 'Show more ({count})',
+    showLessReflections: 'Collapse',
+    recoveryTitle: 'Steady Your Breath & Begin Again',
+    recoveryManualTitle: 'Quiet Breathing (4:6 Resonance)',
+    recoveryDescMissed: 'You were away for {days} day(s) and your energy gently dispersed. Without blame, take one steady breath and continue today’s practice.',
+    recoveryDescShielded: 'You were away for {days} day(s), yet your Mind Shield preserved your {streak}-day streak. Steady your breath and resume today’s devotion.',
+    recoveryDescManual: 'Follow a 6-breaths/min resonance rhythm (4s inhale, 6s exhale) to settle scattered thoughts and calm your mind.',
+    breathIdle: 'Gather your mind to begin',
+    breathInhale: 'Inhale slowly (4s)',
+    breathExhale: 'Exhale slowly (6s)',
+    breathComplete: 'Your breath is centered',
+    startBreathing: 'Begin Breathing',
+    breatheAgain: 'Breathe Once More',
+    skipBreathing: 'Skip & Continue',
+    resumeCultivation: 'Resume Practice',
   }
 };
 
