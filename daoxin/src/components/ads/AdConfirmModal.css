@@ -9,7 +9,7 @@
   align-items: center;
   justify-content: center;
   z-index: 12000; /* ExitAdModal(11000)보다 높게 설정 */
-  padding: 16px;
+  padding: max(16px, var(--safe-top)) max(16px, var(--safe-right)) max(16px, var(--safe-bottom)) max(16px, var(--safe-left));
   animation: adConfirmFade 0.2s ease-out;
 }
 

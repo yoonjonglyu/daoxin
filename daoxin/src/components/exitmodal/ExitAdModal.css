@@ -13,7 +13,7 @@
   z-index: 11000; /* 네비게이션바(1000)보다 높게 설정 */
   animation: exitModalFadeIn 0.3s ease-out;
   overflow-y: auto;
-  padding: max(16px, env(safe-area-inset-top, 16px)) 16px max(16px, env(safe-area-inset-bottom, 16px));
+  padding: max(16px, var(--safe-top)) max(16px, var(--safe-right)) max(16px, var(--safe-bottom)) max(16px, var(--safe-left));
   box-sizing: border-box;
 }
 
@@ -147,6 +147,12 @@
   animation: exitToastFade 0.25s ease;
 }
 
+.exit-modal-reward-toast.error {
+  background: rgba(139, 0, 0, 0.2);
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.4);
+}
+
 @keyframes exitToastFade {
   from { opacity: 0; transform: translateY(-5px); }
   to { opacity: 1; transform: translateY(0); }
@@ -188,9 +194,11 @@
 
 .ad-content {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  text-align: left;
 }
 
 .ad-title {
@@ -304,4 +312,22 @@
 @keyframes spinSlow {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
+}
+
+@media (max-width: 380px) {
+  .exit-modal-card {
+    padding: 20px 16px;
+    gap: 14px;
+  }
+  .exit-modal-ad-container {
+    flex-wrap: wrap;
+    padding: 18px 12px 12px;
+  }
+  .exit-modal-footer {
+    gap: 8px;
+  }
+  .exit-modal-btn {
+    padding: 10px 8px;
+    font-size: 0.82rem;
+  }
 }

@@ -6,31 +6,31 @@ import React, {
   useEffect,
   useCallback,
   useState,
+  useRef,
 } from 'react';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import {
   AdMob,
   AdmobConsentStatus,
+  InterstitialAdPluginEvents,
+  RewardAdPluginEvents,
   type AdmobConsentInfo,
 } from '@capacitor-community/admob';
-
-/**
- * 광고 플랫폼 및 환경 타입 정의
- */
-type AdEnvironment = 'web' | 'ios' | 'android';
-
-interface AdConfig {
-  adsense: { clientId: string; slotId: string };
-  admob: { bannerUnitId: string; interstitialUnitId: string };
-  rewarded: { unitId: string };
-  coupang: { widgetId: string; trackingCode: string };
-}
+import {
+  IS_AD_ENABLED,
+  INTERSTITIAL_COOLDOWN_MS,
+  getAdConfig,
+  type AdConfig,
+  type AdEnvironment,
+} from './adConfig';
 
 interface AdsContextValue {
   environment: AdEnvironment;
   config: AdConfig;
   isAdEnabled: boolean;
   isAdMobReady: boolean;
+  bannerHeight: number;
+  setBannerHeight: (height: number) => void;
   consentInfo: AdmobConsentInfo | null;
   showInterstitial: () => Promise<void>;
   showRewardedAd: () => Promise<boolean>;
@@ -59,32 +59,56 @@ export const AdsProvider: React.FC<{ children: ReactNode }> = ({
   const [isAdMobReady, setIsAdMobReady] = useState<boolean>(
     !Capacitor.isNativePlatform(),
   );
+  const [bannerHeight, setBannerHeight] = useState<number>(0);
   const [consentInfo, setConsentInfo] = useState<AdmobConsentInfo | null>(null);
 
-  // 2. 플랫폼별 광고 ID 설정
-  const config = useMemo(
-    (): AdConfig => ({
-      adsense: {
-        clientId: 'ca-pub-XXXXXXXXXXXXXXXX', // 애드센스 퍼블리셔 ID
-        slotId: 'XXXXXXXXXX',
-      },
-      admob: {
-        bannerUnitId: 'ca-app-pub-2309708500958644/2710641005', // 안드로이드 배너 광고 ID
-        interstitialUnitId: 'ca-app-pub-2309708500958644/5945145178', // 안드로이드 전면 광고 ID
-      },
-      rewarded: {
-        unitId: 'ca-app-pub-3940256099942544/5224354917', // 안드로이드 보상형 광고 테스트 ID
-      },
-      coupang: {
-        widgetId: 'XXXXXX',
-        trackingCode: 'AFXXXXXXX',
-      },
-    }),
-    [],
-  );
+  const isInterstitialReadyRef = useRef(false);
+  const isInterstitialShowingRef = useRef(false);
+  const lastInterstitialShownAtRef = useRef(0);
+  const isRewardedReadyRef = useRef(false);
+  const isRewardedShowingRef = useRef(false);
+
+  // 2. 플랫폼별 광고 ID 설정 (adConfig.ts에서 중앙 관리)
+  const config = useMemo(() => getAdConfig(environment), [environment]);
 
   // 3. 광고 활성화 여부
-  const isAdEnabled = true;
+  const isAdEnabled = IS_AD_ENABLED;
+
+  const prepareInterstitialAd = useCallback(async (): Promise<boolean> => {
+    if (!isAdEnabled || (environment !== 'ios' && environment !== 'android')) {
+      return false;
+    }
+
+    try {
+      await AdMob.prepareInterstitial({
+        adId: config.admob.interstitialUnitId,
+      });
+      isInterstitialReadyRef.current = true;
+      return true;
+    } catch (err) {
+      isInterstitialReadyRef.current = false;
+      console.error('prepareInterstitial Error:', err);
+      return false;
+    }
+  }, [config.admob.interstitialUnitId, environment, isAdEnabled]);
+
+  const prepareRewardedAd = useCallback(async (): Promise<boolean> => {
+    if (!isAdEnabled || (environment !== 'ios' && environment !== 'android')) {
+      return false;
+    }
+
+    try {
+      await AdMob.prepareRewardVideoAd({
+        adId: config.rewarded.unitId,
+      });
+      isRewardedReadyRef.current = true;
+      return true;
+    } catch (err) {
+      isRewardedReadyRef.current = false;
+      console.error('prepareRewardVideoAd Error:', err);
+      return false;
+    }
+  }, [config.rewarded.unitId, environment, isAdEnabled]);
 
   // 4. 플랫폼 초기화 및 UMP (User Messaging Platform) 동의 처리
   useEffect(() => {
@@ -134,15 +158,12 @@ export const AdsProvider: React.FC<{ children: ReactNode }> = ({
         if (!isMounted) return;
         setIsAdMobReady(true);
 
-        // 4단계: UMP 동의 완료 후 전면 광고 미리 로드 (Preload)
+        // 4단계: UMP 동의 완료 후 전면 / 보상형 광고 미리 로드 (Preload)
         if (isAdEnabled) {
-          try {
-            await AdMob.prepareInterstitial({
-              adId: config.admob.interstitialUnitId,
-            });
-          } catch (e) {
-            console.error('Initial Preload Error:', e);
-          }
+          await Promise.allSettled([
+            prepareInterstitialAd(),
+            prepareRewardedAd(),
+          ]);
         }
       } catch (err) {
         console.error('AdMob & UMP Setup Error:', err);
@@ -155,59 +176,149 @@ export const AdsProvider: React.FC<{ children: ReactNode }> = ({
     return () => {
       isMounted = false;
     };
-  }, [environment, config.admob.interstitialUnitId, isAdEnabled]);
+  }, [environment, isAdEnabled, prepareInterstitialAd, prepareRewardedAd]);
 
   /**
-   * 전면 광고 표시 함수 (앱 환경 전용)
+   * 전면 광고 표시 함수 (앱 환경 전용, 쿨다운 및 닫힘 후 재로드 포함)
    */
   const showInterstitial = useCallback(async () => {
-    if (!isAdEnabled || !isAdMobReady || (environment !== 'ios' && environment !== 'android')) {
+    if (
+      !isAdEnabled ||
+      !isAdMobReady ||
+      (environment !== 'ios' && environment !== 'android') ||
+      isInterstitialShowingRef.current
+    ) {
       return;
     }
 
-    try {
-      // 표시를 시도하고, 만약 로드가 안 되어 있다면 다시 준비
-      await AdMob.showInterstitial();
+    if (
+      Date.now() - lastInterstitialShownAtRef.current <
+      INTERSTITIAL_COOLDOWN_MS
+    ) {
+      return;
+    }
 
-      // 다음번 노출을 위해 다시 로드
-      await AdMob.prepareInterstitial({ adId: config.admob.interstitialUnitId });
+    if (!isInterstitialReadyRef.current) {
+      const ready = await prepareInterstitialAd();
+      if (!ready) return;
+    }
+
+    isInterstitialShowingRef.current = true;
+    const handles: PluginListenerHandle[] = [];
+    let cleanedUp = false;
+
+    const cleanupAndReload = () => {
+      if (cleanedUp) return;
+      cleanedUp = true;
+      handles.forEach((h) => h.remove().catch(() => {}));
+      isInterstitialShowingRef.current = false;
+      isInterstitialReadyRef.current = false;
+      void prepareInterstitialAd();
+    };
+
+    try {
+      const dismissedHandle = await AdMob.addListener(
+        InterstitialAdPluginEvents.Dismissed,
+        cleanupAndReload,
+      );
+      const failedHandle = await AdMob.addListener(
+        InterstitialAdPluginEvents.FailedToShow,
+        cleanupAndReload,
+      );
+      handles.push(dismissedHandle, failedHandle);
+
+      await AdMob.showInterstitial();
+      lastInterstitialShownAtRef.current = Date.now();
+      isInterstitialReadyRef.current = false;
     } catch (err) {
       console.warn('Ad not ready or failed to show, retrying load:', err);
-      try {
-        await AdMob.prepareInterstitial({ adId: config.admob.interstitialUnitId });
-      } catch (retryErr) {
-        console.error('Retry prepareInterstitial error:', retryErr);
-      }
+      cleanupAndReload();
     }
-  }, [config.admob.interstitialUnitId, environment, isAdEnabled, isAdMobReady]);
+  }, [environment, isAdEnabled, isAdMobReady, prepareInterstitialAd]);
 
   /**
    * 보상형 광고 (영약 및 영석 충전 시스템)
+   * 조기 종료 시에도 Dismissed/FailedToShow 이벤트를 통해 Promise가 안전하게 종료됨
    */
   const showRewardedAd = useCallback(async (): Promise<boolean> => {
     if (!isAdEnabled) return false;
 
-    // 네이티브 앱 환경 (Android / iOS)
-    if (environment === 'ios' || environment === 'android') {
-      try {
-        await AdMob.prepareRewardVideoAd({
-          adId: config.rewarded.unitId,
-        });
-        const reward = await AdMob.showRewardVideoAd();
-        return !!reward; // 보상 획득 여부 반환
-      } catch (err) {
-        console.error('Rewarded Ad Error:', err);
+    // 웹 환경 Fallback: 1.5초 시뮬레이션 후 보상 지급
+    if (environment !== 'ios' && environment !== 'android') {
+      return new Promise((resolve) => {
+        setTimeout(() => {
+          resolve(true);
+        }, 1500);
+      });
+    }
+
+    if (!isAdMobReady || isRewardedShowingRef.current) {
+      return false;
+    }
+
+    isRewardedShowingRef.current = true;
+
+    if (!isRewardedReadyRef.current) {
+      const ready = await prepareRewardedAd();
+      if (!ready) {
+        isRewardedShowingRef.current = false;
         return false;
       }
     }
 
-    // 웹 환경 Fallback: 1.5초 시뮬레이션 후 보상 지급
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        resolve(true);
-      }, 1500);
+    return new Promise<boolean>((resolve) => {
+      let earnedReward = false;
+      let settled = false;
+      const handles: PluginListenerHandle[] = [];
+
+      const finish = (result: boolean) => {
+        if (settled) return;
+        settled = true;
+        handles.forEach((h) => h.remove().catch(() => {}));
+        isRewardedShowingRef.current = false;
+        isRewardedReadyRef.current = false;
+        void prepareRewardedAd();
+        resolve(result);
+      };
+
+      const startRewarded = async () => {
+        try {
+          const rewardedHandle = await AdMob.addListener(
+            RewardAdPluginEvents.Rewarded,
+            () => {
+              earnedReward = true;
+            },
+          );
+          const dismissedHandle = await AdMob.addListener(
+            RewardAdPluginEvents.Dismissed,
+            () => finish(earnedReward),
+          );
+          const failedHandle = await AdMob.addListener(
+            RewardAdPluginEvents.FailedToShow,
+            () => finish(false),
+          );
+
+          handles.push(rewardedHandle, dismissedHandle, failedHandle);
+
+          AdMob.showRewardVideoAd()
+            .then((reward) => {
+              if (reward) {
+                earnedReward = true;
+              }
+            })
+            .catch((err) => {
+              console.error('Rewarded Ad Error:', err);
+              finish(false);
+            });
+        } catch (err) {
+          console.error('Rewarded Ad Listener Setup Error:', err);
+          finish(false);
+        }
+      };
+
+      void startRewarded();
     });
-  }, [config.rewarded.unitId, environment, isAdEnabled]);
+  }, [environment, isAdEnabled, isAdMobReady, prepareRewardedAd]);
 
   /**
    * 개인정보 보호 동의 설정 양식 호출 (GDPR / UMP 재동의 및 옵션 변경)
@@ -264,6 +375,8 @@ export const AdsProvider: React.FC<{ children: ReactNode }> = ({
       config,
       isAdEnabled,
       isAdMobReady,
+      bannerHeight,
+      setBannerHeight,
       consentInfo,
       showInterstitial,
       showRewardedAd,
@@ -275,6 +388,7 @@ export const AdsProvider: React.FC<{ children: ReactNode }> = ({
       config,
       isAdEnabled,
       isAdMobReady,
+      bannerHeight,
       consentInfo,
       showInterstitial,
       showRewardedAd,

@@ -6,6 +6,7 @@ import './basiclayout.css';
 
 import AdBanner from '../../providers/ads/AdBanner';
 import { useAds } from '../../providers/ads/AdsProvider';
+import { isAdSenseConfigured } from '../../providers/ads/adConfig';
 import ExitAdModal from '../exitmodal/ExitAdModal';
 import TechniqueModal from '../../features/technique/TechniqueModal';
 import ShopModal from '../../features/shop/ShopModal';
@@ -18,7 +19,7 @@ export interface BasicLayoutProps {
 }
 
 const BasicLayout: React.FC<BasicLayoutProps> = ({ children, onSettingsClick }) => {
-  const { isAdEnabled, environment } = useAds();
+  const { isAdEnabled, environment, config, bannerHeight } = useAds();
   const [isExitModalOpen, setIsExitModalOpen] = useState(false);
   const [isTechniqueModalOpen, setIsTechniqueModalOpen] = useState(false);
   const [isShopModalOpen, setIsShopModalOpen] = useState(false);
@@ -31,13 +32,14 @@ const BasicLayout: React.FC<BasicLayoutProps> = ({ children, onSettingsClick }) 
 
   // 하단 네비게이션 바와 광고 배너의 높이를 정의
   const navigationBarHeight = 64; // 모바일 최적화 높이
-  const adBannerHeight = 50; // AdMob/AdSense 표준 배너 높이
-  
-  // 광고 활성화 여부에 따라 콘텐츠 하단 여백 계산
-  const totalFixedBottomHeight = isAdEnabled ? navigationBarHeight + adBannerHeight : navigationBarHeight;
+  const hasConfiguredWebAd =
+    !isApp && isAdEnabled && isAdSenseConfigured(config);
+  const effectiveBannerHeight = isApp
+    ? (isAdEnabled ? bannerHeight : 0)
+    : (hasConfiguredWebAd ? 50 : 0);
 
-  // 앱 환경에서는 AdMob이 바닥 오버레이(50px)로 뜨므로 네비게이션 바를 배너 위로 올림
-  const navBottomOffset = (isAdEnabled && isApp) ? adBannerHeight : 0;
+  // 광고 활성화 여부에 따라 콘텐츠 하단 여백 계산
+  const totalFixedBottomHeight = navigationBarHeight + effectiveBannerHeight;
 
   // 1. 웹 환경 뒤로가기(popstate) 방지 및 모달 제어
   useEffect(() => {
@@ -104,30 +106,33 @@ const BasicLayout: React.FC<BasicLayoutProps> = ({ children, onSettingsClick }) 
       <main 
         className="layout-content" 
         style={{ 
-          paddingTop: 'calc(68px + env(safe-area-inset-top, 0px))', 
-          paddingBottom: isApp
-            ? `calc(${totalFixedBottomHeight}px + 12px)`
-            : `calc(${totalFixedBottomHeight}px + env(safe-area-inset-bottom, 0px) + 12px)` 
+          paddingTop: 'calc(64px + var(--safe-top))', 
+          paddingBottom: `calc(${totalFixedBottomHeight}px + var(--safe-bottom) + 16px)` 
         }}
       >
         {children}
       </main>
 
-      {/* 하단 배너 광고 컨테이너 (앱: 바닥 50px 오버레이 영역, 웹: 하단바 위) */}
-      {isAdEnabled && (
+      {/* 네이티브 앱 AdMob 배너 마운트 (오버레이 렌더링, SizeChanged 보고) */}
+      {isApp && isAdEnabled && <AdBanner />}
+
+      {/* 하단 배너 광고 배경/웹 컨테이너 */}
+      {((isApp && isAdEnabled && effectiveBannerHeight > 0) || hasConfiguredWebAd) && (
         <div className="fixed-bottom-ad-container" style={{
           position: 'fixed',
-          bottom: isApp ? 0 : `calc(${navigationBarHeight}px + env(safe-area-inset-bottom, 0px))`,
+          bottom: 0,
           left: 0,
           width: '100%',
-          height: `${adBannerHeight}px`,
-          zIndex: isApp ? 10001 : 999,
+          height: `calc(${effectiveBannerHeight}px + var(--safe-bottom))`,
+          paddingBottom: 'var(--safe-bottom)',
+          zIndex: 999,
           display: 'flex',
           justifyContent: 'center',
           alignItems: 'center',
           backgroundColor: 'var(--ink-black, #0c0c0e)',
+          overflow: 'hidden',
         }}>
-          <AdBanner />
+          {hasConfiguredWebAd && <AdBanner />}
         </div>
       )}
 
@@ -175,11 +180,19 @@ const BasicLayout: React.FC<BasicLayoutProps> = ({ children, onSettingsClick }) 
       {/* 하단 네비게이션 바 (SPA Router Link 사용으로 깜빡임 없는 고속 탭 전환) */}
       <nav 
         className="bottom-navigation" 
-        style={{ 
-          bottom: `${navBottomOffset}px`,
-          paddingBottom: isApp ? '0px' : 'env(safe-area-inset-bottom, 0px)',
-          height: isApp ? `${navigationBarHeight}px` : `calc(${navigationBarHeight}px + env(safe-area-inset-bottom, 0px))`
-        }}
+        style={
+          effectiveBannerHeight > 0
+            ? {
+                bottom: `calc(${effectiveBannerHeight}px + var(--safe-bottom))`,
+                paddingBottom: '0px',
+                height: `${navigationBarHeight}px`,
+              }
+            : {
+                bottom: '0px',
+                paddingBottom: 'var(--safe-bottom)',
+                height: `calc(${navigationBarHeight}px + var(--safe-bottom))`,
+              }
+        }
       >
         <Link 
           to="/" 

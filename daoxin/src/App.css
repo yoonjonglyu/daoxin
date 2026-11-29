@@ -2,17 +2,16 @@
   position: relative;
   width: 100%;
   max-width: 600px; /* 몰입도를 위해 너비 제한 */
+  min-height: 100vh;
   min-height: 100dvh; /* 모바일 동적 뷰포트 높이 대응 */
   margin: 0 auto;
-  padding: 0 16px;
+  padding: 0 calc(16px + var(--safe-right)) 0 calc(16px + var(--safe-left));
   box-sizing: border-box;
   text-align: center;
-  overflow-x: hidden;
+  overflow-x: clip;
   
-  /* 영기가 감도는 듯한 효과 */
-  background: rgba(12, 12, 14, 0.7);
-  backdrop-filter: blur(15px);
-  -webkit-backdrop-filter: blur(15px);
+  /* 영기가 감도는 듯한 효과 (backdrop-filter 제거: position: fixed 기준 깨짐 방지) */
+  background: rgba(12, 12, 14, 0.88);
   box-shadow: 0 0 60px rgba(0, 0, 0, 0.5);
   border-left: 1px solid rgba(212, 175, 55, 0.05);
   border-right: 1px solid rgba(212, 175, 55, 0.05);
@@ -26,22 +25,11 @@ main {
 
 @media (max-width: 400px) {
   .wrap { 
-    padding: 0 10px; 
+    padding: 0 calc(12px + var(--safe-right)) 0 calc(12px + var(--safe-left));
   }
   main {
     padding-top: 0.5rem;
   }
-  /* 모바일 세로 공간 절약을 위한 전역 스타일 조정 */
-  h2 { 
-    font-size: 1.5rem !important; 
-    margin: 0.5rem 0 !important; 
-  }
-  h3 { 
-    font-size: 1.1rem !important; 
-    margin: 0.5rem 0 !important; 
-  }
-  section { margin-bottom: 0.75rem !important; }
-  .status-section { padding: 0.5rem 0 !important; }
 }
 .app-loading-container, .main-loading {
   display: flex;

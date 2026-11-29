@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { RouterProvider } from 'react-router';
 
 import './App.css';
@@ -22,6 +22,11 @@ function App() {
   const { initInventory } = useInventory();
   const { initialized, config, initConfig } = useConfig();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+
+  const appRouter = useMemo(
+    () => router({ onSettingsClick: () => setIsSettingsOpen(true) }),
+    [],
+  );
 
 const handleinit = async () => {  
   await initConfig();
@@ -63,7 +68,7 @@ const handleinit = async () => {
 
   return (
     <div className='wrap'>
-      <RouterProvider router={router({ onSettingsClick: () => setIsSettingsOpen(true) })} />
+      <RouterProvider router={appRouter} />
       <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
     </div>
   );

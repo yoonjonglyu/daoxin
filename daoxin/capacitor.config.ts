@@ -3,7 +3,16 @@ import type { CapacitorConfig } from '@capacitor/cli';
 const config: CapacitorConfig = {
   appId: 'com.yoonjongryu.daoxin',
   appName: 'ABILITY: DaoXin(道心)',
-  webDir: 'dist'
+  webDir: 'dist',
+  android: {
+    backgroundColor: '#0c0c0e',
+  },
+  plugins: {
+    SystemBars: {
+      style: 'DARK',
+      insetsHandling: 'css',
+    },
+  },
 };
 
 export default config;

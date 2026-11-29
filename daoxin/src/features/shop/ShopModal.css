@@ -9,7 +9,7 @@
   align-items: center;
   justify-content: center;
   z-index: 9999;
-  padding: max(16px, env(safe-area-inset-top, 16px)) max(12px, env(safe-area-inset-right, 12px)) max(16px, env(safe-area-inset-bottom, 16px)) max(12px, env(safe-area-inset-left, 12px));
+  padding: max(16px, var(--safe-top)) max(12px, var(--safe-right)) max(16px, var(--safe-bottom)) max(12px, var(--safe-left));
   box-sizing: border-box;
   animation: shopFadeIn 0.25s ease-out;
 }
@@ -33,6 +33,7 @@
   color: var(--text-color, #e0e0e0);
   position: relative;
   box-sizing: border-box;
+  text-align: left;
 }
 
 /* 헤더 */
@@ -92,8 +93,10 @@
 /* 영석 잔액 바 */
 .shop-balance-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   padding: 12px 24px;
   background: rgba(0, 0, 0, 0.3);
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
@@ -166,6 +169,7 @@
 
 .buff-status-card {
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -196,6 +200,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
   overflow: hidden;
 }
 
@@ -357,26 +362,29 @@
   border-color: rgba(78, 205, 196, 0.3);
 }
 
-.item-info {
+.shop-modal-container .item-info {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.item-name-row {
+.shop-modal-container .item-name-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
 
-.item-name {
+.shop-modal-container .item-name {
   font-size: 0.95rem;
   font-weight: 700;
   color: #fff;
+  word-break: break-word;
 }
 
-.item-owned-badge {
+.shop-modal-container .item-owned-badge {
   font-size: 0.68rem;
   padding: 1px 6px;
   border-radius: 6px;
@@ -385,7 +393,7 @@
   border: 1px solid rgba(78, 205, 196, 0.3);
 }
 
-.item-active-badge {
+.shop-modal-container .item-active-badge {
   font-size: 0.68rem;
   padding: 1px 6px;
   border-radius: 6px;
@@ -394,11 +402,12 @@
   border: 1px solid rgba(255, 170, 0, 0.4);
 }
 
-.item-desc {
+.shop-modal-container .item-desc {
   font-size: 0.78rem;
   color: var(--text-dim, #aaa);
   margin: 0;
   line-height: 1.35;
+  word-break: break-word;
 }
 
 .item-action-row {
@@ -481,6 +490,7 @@
 @media (max-width: 480px) {
   .shop-modal-header,
   .shop-balance-bar,
+  .shop-buff-status-bar,
   .shop-tabs,
   .shop-items-container,
   .shop-modal-footer {
@@ -489,5 +499,25 @@
   }
   .shop-item-card {
     padding: 12px;
+  }
+}
+
+@media (max-width: 400px) {
+  .shop-buff-status-bar {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .item-icon-wrap {
+    width: 40px;
+    height: 40px;
+    font-size: 1.5rem;
+  }
+  .shop-item-card {
+    gap: 10px;
+    padding: 10px;
+  }
+  .item-btn {
+    padding: 6px 10px;
+    font-size: 0.76rem;
   }
 }

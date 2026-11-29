@@ -6,7 +6,7 @@ const AdSenseBanner: React.FC = () => {
 
   useEffect(() => {
     try {
-      // @ts-ignore
+      // @ts-expect-error adsbygoogle is injected globally by AdSense script
       (window.adsbygoogle = window.adsbygoogle || []).push({});
     } catch (err) {
       console.error('AdSense Error:', err);
@@ -16,7 +16,17 @@ const AdSenseBanner: React.FC = () => {
   return (
     <div 
       className="adsense-container" 
-      style={{ display: 'flex', justifyContent: 'center', margin: '10px 0', minHeight: '90px' }}
+      style={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        margin: 0,
+        width: '100%',
+        height: '50px',
+        minHeight: '50px',
+        maxHeight: '50px',
+        overflow: 'hidden',
+      }}
     >
       <ins
         className="adsbygoogle"

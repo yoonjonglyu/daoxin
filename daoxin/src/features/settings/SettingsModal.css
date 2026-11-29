@@ -15,7 +15,7 @@
   align-items: center;
   animation: settingsFadeIn 0.25s ease-out;
   overflow-y: auto;
-  padding: max(16px, env(safe-area-inset-top, 16px)) 16px max(24px, env(safe-area-inset-bottom, 24px));
+  padding: max(16px, var(--safe-top)) max(16px, var(--safe-right)) max(24px, var(--safe-bottom)) max(16px, var(--safe-left));
   box-sizing: border-box;
 }
 
@@ -28,6 +28,7 @@
   margin: auto;
   display: flex;
   flex-direction: column;
+  text-align: left;
   background: linear-gradient(160deg, #0e0f13 0%, #12141a 100%);
   border: 1px solid rgba(212, 175, 55, 0.25);
   border-radius: 16px;
@@ -177,11 +178,13 @@
 /* 백업 버튼 */
 .backup-buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
 .backup-btn {
   flex: 1;
+  min-width: 0;
   padding: 11px 14px;
   border-radius: 10px;
   font-size: 0.85rem;
@@ -248,6 +251,7 @@
 
 .google-account-info {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -273,6 +277,7 @@
 
 .google-btn {
   padding: 11px 18px;
+  min-width: 0;
   border-radius: 10px;
   font-size: 0.85rem;
   font-weight: 700;
@@ -323,6 +328,7 @@
 
 .google-action-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -387,8 +393,10 @@
 
 .app-info-row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   padding: 8px 12px;
   background: rgba(255, 255, 255, 0.02);
   border-radius: 8px;
@@ -425,42 +433,13 @@
   border: 1px solid rgba(255, 255, 255, 0.04);
 }
 
-/* 트리거 버튼 */
-.settings-trigger-btn {
-  position: fixed;
-  top: 16px;
-  right: 16px;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: rgba(12, 12, 14, 0.7);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(212, 175, 55, 0.2);
-  color: var(--text-dim);
-  font-size: 1.1rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  z-index: 1001;
-  transition: all 0.3s ease;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
-  padding: 0;
-}
-
-.settings-trigger-btn:hover {
-  border-color: var(--gold-leaf);
-  color: var(--gold-leaf);
-  transform: rotate(30deg);
-  box-shadow: 0 4px 16px rgba(212, 175, 55, 0.2);
-}
-
 /* 토스트 알림 */
 .settings-toast {
   position: fixed;
-  bottom: 100px;
+  bottom: calc(84px + var(--safe-bottom));
   left: 50%;
   transform: translateX(-50%);
+  max-width: calc(100vw - 32px);
   background: rgba(45, 90, 39, 0.95);
   color: #fff;
   padding: 10px 22px;
@@ -469,7 +448,8 @@
   font-weight: 600;
   z-index: 15000;
   animation: settingsToast 3s ease-out forwards;
-  white-space: nowrap;
+  white-space: normal;
+  text-align: center;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
   border: 1px solid rgba(212, 175, 55, 0.2);
 }
@@ -541,11 +521,17 @@
 
 @media (max-width: 400px) {
   .settings-overlay {
-    padding: 12px;
+    padding: max(12px, var(--safe-top)) max(12px, var(--safe-right)) max(16px, var(--safe-bottom)) max(12px, var(--safe-left));
   }
   .settings-card {
     width: 100%;
     border-radius: 14px;
     max-height: min(92dvh, 850px);
+  }
+  .settings-header {
+    padding: 16px 16px 12px;
+  }
+  .settings-section {
+    padding: 14px 16px;
   }
 }

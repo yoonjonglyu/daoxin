@@ -178,6 +178,7 @@
 
 .category-container .add-cat-input {
   flex: 1;
+  min-width: 0;
   background-color: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(212, 175, 55, 0.2);
   border-radius: 12px;
@@ -196,12 +197,16 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .category-container .category-card-name-wrapper {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  flex: 1;
 }
 
 .category-container .category-card {
@@ -230,19 +235,22 @@
 .category-container .category-card::after { right: -2px; }
 
 .category-container .category-card.active {
-  transform: scale(1.02);
-  box-shadow: 0 0 15px var(--jade-green);
+  box-shadow: 0 0 14px var(--jade-green), inset 0 0 0 1px var(--jade-green);
 }
 
 .category-container .category-card-header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
+  align-items: center;
+  gap: 6px;
   margin-bottom: 8px;
 }
 
 .category-container .category-card-name {
   font-weight: 800;
   font-size: 1.1rem;
+  word-break: break-word;
 }
 
 .category-container .delete-cat-btn {
@@ -264,6 +272,8 @@
   font-size: 0.8rem;
   font-weight: 600;
   opacity: 0.8;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .category-container .progress-bar-container {
@@ -333,6 +343,9 @@
   font-size: 13px;
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  word-break: break-word;
   font-weight: 600;
 }
 
@@ -344,4 +357,19 @@
 .category-container .check-icon {
   color: var(--jade-green);
   font-size: 14px;
+}
+
+@media (max-width: 400px) {
+  .category-container .stats-overview {
+    padding: 14px;
+  }
+  .category-container .category-card {
+    padding: 12px 14px;
+  }
+  .category-container .category-detail {
+    padding: 14px;
+  }
+  .stats-grid {
+    gap: 6px;
+  }
 }

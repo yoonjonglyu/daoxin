@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import './ExitAdModal.css';
 
@@ -19,17 +19,31 @@ const ExitAdModal: React.FC<ExitAdModalProps> = ({ isOpen, onClose, onConfirm, o
   const { activateExpBoost, addSpiritStones } = useInventory();
   const { t } = useTranslation();
   const [isAdLoading, setIsAdLoading] = useState(false);
-  const [rewardToast, setRewardToast] = useState<string | null>(null);
+  const [rewardToast, setRewardToast] = useState<{
+    message: string;
+    type: 'success' | 'error';
+  } | null>(null);
   const [isAdConfirmOpen, setIsAdConfirmOpen] = useState(false);
+  const hasTriggeredInterstitialRef = useRef(false);
 
-  // 모달이 열릴 때 AdMob 전면 광고(Interstitial) 실행 시도
+  // 모달이 열릴 때 1회만 AdMob 전면 광고(Interstitial) 실행 시도
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !hasTriggeredInterstitialRef.current) {
+      hasTriggeredInterstitialRef.current = true;
       showInterstitial();
+    } else if (!isOpen) {
+      hasTriggeredInterstitialRef.current = false;
     }
   }, [isOpen, showInterstitial]);
 
   if (!isOpen) return null;
+
+  const showErrorToast = (message: string) => {
+    setRewardToast({ message, type: 'error' });
+    setTimeout(() => {
+      setRewardToast(null);
+    }, 2500);
+  };
 
   const executeClaimPotion = async () => {
     setIsAdConfirmOpen(false);
@@ -43,17 +57,18 @@ const ExitAdModal: React.FC<ExitAdModalProps> = ({ isOpen, onClose, onConfirm, o
         await activateExpBoost(24);
         await addSpiritStones(20);
         
-        setRewardToast(t('exitModalRewardSuccess'));
+        setRewardToast({ message: t('exitModalRewardSuccess'), type: 'success' });
         setTimeout(() => {
+          setRewardToast(null);
           onClose();
           onOpenShop?.();
         }, 1200);
       } else {
-        alert(t('adWatchFailed'));
+        showErrorToast(t('adWatchFailed'));
       }
     } catch (err) {
       console.error('Reward claim error:', err);
-      alert(t('adWatchFailed'));
+      showErrorToast(t('adWatchFailed'));
     } finally {
       setIsAdLoading(false);
     }
@@ -79,15 +94,15 @@ const ExitAdModal: React.FC<ExitAdModalProps> = ({ isOpen, onClose, onConfirm, o
           </p>
 
           {rewardToast && (
-            <div className="exit-modal-reward-toast">
-              ✨ {rewardToast}
+            <div className={`exit-modal-reward-toast ${rewardToast.type === 'error' ? 'error' : ''}`}>
+              {rewardToast.type === 'error' ? '⚠️' : '✨'} {rewardToast.message}
             </div>
           )}
 
           {/* 광고 / 비약 수령 배너 영역 */}
           <div 
             className="exit-modal-ad-container clickable" 
-            onClick={() => setIsAdConfirmOpen(true)}
+            onClick={() => { if (!isAdLoading) setIsAdConfirmOpen(true); }}
             role="button"
             tabIndex={0}
           >

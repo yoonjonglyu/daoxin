@@ -65,6 +65,7 @@
 
 .schedule-container .config-inputs-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 16px;
 }
@@ -100,6 +101,7 @@
 
 .schedule-container .add-input {
   flex: 1;
+  min-width: 0;
   background-color: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(212, 175, 55, 0.2);
   border-radius: 8px;
@@ -119,9 +121,11 @@
   color: white;
   border: none;
   border-radius: 8px;
-  padding: 0 20px;
+  padding: 0 16px;
   font-weight: 700;
   cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .schedule-container .schedule-category-section {
@@ -175,6 +179,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .schedule-container .cat-badge {
@@ -200,7 +205,9 @@
 
 .schedule-container .info-row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
+  gap: 4px;
   font-size: 11px;
   color: #5d4037;
   font-weight: 600;
@@ -235,6 +242,7 @@
 .schedule-container .checkbox {
   width: 18px;
   height: 18px;
+  flex-shrink: 0;
   cursor: pointer;
   accent-color: var(--jade-green);
 }
@@ -259,6 +267,7 @@
 
 .schedule-container .delete-icon {
   cursor: pointer;
+  flex-shrink: 0;
   opacity: 0.6;
   font-size: 14px;
   font-weight: bold;
@@ -273,4 +282,18 @@
 .schedule-container .delete-icon:active {
   opacity: 1;
   transform: scale(1.15);
+}
+
+@media (max-width: 400px) {
+  .schedule-container .task-card {
+    padding: 12px 14px;
+  }
+  .schedule-container .cat-btn {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  .schedule-container .add-button {
+    padding: 0 14px;
+    font-size: 14px;
+  }
 }
