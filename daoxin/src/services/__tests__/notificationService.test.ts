@@ -1,11 +1,42 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NotificationSettings } from '../../types/config';
+
+const mockCapacitor = vi.hoisted(() => ({
+  isNative: true,
+  platform: 'android',
+}));
+
+const mockLocalNotifications = vi.hoisted(() => ({
+  checkPermissions: vi.fn(),
+  requestPermissions: vi.fn(),
+  areEnabled: vi.fn(),
+  checkExactNotificationSetting: vi.fn(),
+  changeExactNotificationSetting: vi.fn(),
+  createChannel: vi.fn(),
+  schedule: vi.fn(),
+  cancel: vi.fn(),
+}));
+
+vi.mock('@capacitor/core', () => ({
+  Capacitor: {
+    isNativePlatform: () => mockCapacitor.isNative,
+    getPlatform: () => mockCapacitor.platform,
+  },
+}));
+
+vi.mock('@capacitor/local-notifications', () => ({
+  LocalNotifications: mockLocalNotifications,
+}));
+
 import {
   NOTIFICATION_CHANNEL_ID,
   NOTIFICATION_IDS,
   buildBoostExpiryNotification,
   buildDailyReminderNotifications,
+  checkExactAlarmPermission,
   parseTimeString,
+  sendTestNotification,
+  syncDailyNotifications,
 } from '../notificationService';
 
 const baseSettings: NotificationSettings = {
@@ -18,6 +49,28 @@ const baseSettings: NotificationSettings = {
 };
 
 describe('notificationService', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockCapacitor.isNative = true;
+    mockCapacitor.platform = 'android';
+    mockLocalNotifications.checkPermissions.mockResolvedValue({ display: 'granted' });
+    mockLocalNotifications.requestPermissions.mockResolvedValue({ display: 'granted' });
+    mockLocalNotifications.areEnabled.mockResolvedValue({ value: true });
+    mockLocalNotifications.checkExactNotificationSetting.mockResolvedValue({
+      exact_alarm: 'granted',
+    });
+    mockLocalNotifications.changeExactNotificationSetting.mockResolvedValue({
+      exact_alarm: 'granted',
+    });
+    mockLocalNotifications.createChannel.mockResolvedValue(undefined);
+    mockLocalNotifications.schedule.mockResolvedValue({ notifications: [] });
+    mockLocalNotifications.cancel.mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   describe('parseTimeString', () => {
     it('정상적인 HH:mm 문자열을 시/분으로 파싱해야 함', () => {
       expect(parseTimeString('07:30')).toEqual({ hour: 7, minute: 30 });
@@ -48,19 +101,29 @@ describe('notificationService', () => {
       ).toEqual([]);
     });
 
-    it('아침/저녁 알림이 모두 켜져 있으면 2개의 반복 알림을 생성해야 함', () => {
+    it('아침/저녁 알림이 모두 켜져 있으면 foreground 및 정확한 알람 플래그를 포함해 2개 생성해야 함', () => {
       const list = buildDailyReminderNotifications(baseSettings, 'ko');
       expect(list).toHaveLength(2);
       expect(list[0]).toMatchObject({
         id: NOTIFICATION_IDS.MORNING_REMINDER,
         channelId: NOTIFICATION_CHANNEL_ID,
+        foreground: true,
+        isExactNotification: false,
+        isExactMandatory: false,
         schedule: { on: { hour: 7, minute: 30 }, repeats: true, allowWhileIdle: true },
       });
       expect(list[1]).toMatchObject({
         id: NOTIFICATION_IDS.EVENING_REMINDER,
         channelId: NOTIFICATION_CHANNEL_ID,
+        foreground: true,
+        isExactNotification: false,
+        isExactMandatory: false,
         schedule: { on: { hour: 21, minute: 0 }, repeats: true, allowWhileIdle: true },
       });
+
+      const exactList = buildDailyReminderNotifications(baseSettings, 'ko', true);
+      expect(exactList[0].isExactNotification).toBe(true);
+      expect(exactList[1].isExactNotification).toBe(true);
     });
 
     it('저녁 알림만 켜진 영문 설정도 올바르게 생성해야 함', () => {
@@ -80,9 +143,14 @@ describe('notificationService', () => {
       const now = Date.UTC(2026, 10, 29, 12, 0, 0);
       const future = new Date(now + 24 * 60 * 60 * 1000).toISOString();
 
-      const item = buildBoostExpiryNotification(future, baseSettings, 'ko', now);
+      const item = buildBoostExpiryNotification(future, baseSettings, 'ko', now, true);
       expect(item).not.toBeNull();
-      expect(item?.id).toBe(NOTIFICATION_IDS.BOOST_EXPIRY);
+      expect(item).toMatchObject({
+        id: NOTIFICATION_IDS.BOOST_EXPIRY,
+        foreground: true,
+        isExactNotification: true,
+        isExactMandatory: false,
+      });
       expect(item?.schedule?.at?.getTime()).toBe(now + 24 * 60 * 60 * 1000);
     });
 
@@ -115,6 +183,73 @@ describe('notificationService', () => {
           now,
         ),
       ).toBeNull();
+    });
+  });
+
+  describe('syncDailyNotifications & permissions', () => {
+    it('exact_alarm이 거부된 경우에도 설정 화면 강제 이동 없이 isExactNotification: false로 예약해야 함', async () => {
+      mockLocalNotifications.checkExactNotificationSetting.mockResolvedValue({
+        exact_alarm: 'denied',
+      });
+
+      const res = await syncDailyNotifications(baseSettings, 'ko', false);
+
+      expect(res).toEqual({
+        granted: true,
+        exactAlarmGranted: false,
+        scheduledCount: 2,
+      });
+      expect(mockLocalNotifications.schedule).toHaveBeenCalledTimes(1);
+      const scheduled = mockLocalNotifications.schedule.mock.calls[0][0].notifications;
+      expect(scheduled[0].isExactNotification).toBe(false);
+      expect(scheduled[0].isExactMandatory).toBe(false);
+    });
+
+    it('OS 알림 차단이 켜져 있으면(areEnabled false) 권한 거절로 처리해야 함', async () => {
+      mockLocalNotifications.areEnabled.mockResolvedValue({ value: false });
+
+      const res = await syncDailyNotifications(baseSettings, 'ko', true);
+
+      expect(res).toEqual({
+        granted: false,
+        exactAlarmGranted: false,
+        scheduledCount: 0,
+      });
+      expect(mockLocalNotifications.schedule).not.toHaveBeenCalled();
+    });
+
+    it('exact_alarm이 거부된 상태에서 테스트 알림은 3초 타이머 후 즉시 알림으로 발송해야 함', async () => {
+      vi.useFakeTimers();
+      mockLocalNotifications.checkExactNotificationSetting.mockResolvedValue({
+        exact_alarm: 'denied',
+      });
+
+      const ok = await sendTestNotification('ko');
+      expect(ok).toBe(true);
+      expect(mockLocalNotifications.schedule).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(mockLocalNotifications.schedule).toHaveBeenCalledTimes(1);
+      const item = mockLocalNotifications.schedule.mock.calls[0][0].notifications[0];
+      expect(item).toMatchObject({
+        id: NOTIFICATION_IDS.TEST_NOTIFICATION,
+        foreground: true,
+        isExactNotification: false,
+        isExactMandatory: false,
+      });
+      expect(item.schedule).toBeUndefined();
+    });
+
+    it('checkExactAlarmPermission이 안드로이드 권한 상태를 정확히 반환해야 함', async () => {
+      mockLocalNotifications.checkExactNotificationSetting.mockResolvedValue({
+        exact_alarm: 'denied',
+      });
+      expect(await checkExactAlarmPermission()).toBe(false);
+
+      mockLocalNotifications.checkExactNotificationSetting.mockResolvedValue({
+        exact_alarm: 'granted',
+      });
+      expect(await checkExactAlarmPermission()).toBe(true);
     });
   });
 });

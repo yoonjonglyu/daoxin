@@ -134,6 +134,11 @@ export const translations = {
     testNotificationSent: '3초 후 테스트 알림이 울립니다!',
     notificationPermissionDenied: '알림 권한이 거부되었습니다. 기기 설정에서 허용해 주세요.',
     notificationSaved: '알림 설정이 저장되었습니다.',
+    notificationScheduleFailed: '알림 예약에 실패했습니다. 기기 알림 설정을 확인해 주세요.',
+    exactAlarmNotice: '정확한 시각에 알림을 받으려면 "알람 및 리마인더" 권한이 필요합니다.',
+    exactAlarmAllowBtn: '⚙️ 알람 및 리마인더 권한 허용',
+    exactAlarmGrantedToast: '정확한 알람 권한이 허용되어 알림을 다시 예약했습니다.',
+    exactAlarmDeniedToast: '정확한 알람 권한이 꺼져 있어 알림이 다소 지연될 수 있습니다.',
     nativeOnlyNotice: '로컬 푸시 알림은 Android/iOS 앱에서 동작합니다.',
 
     // Techniques & Shop
@@ -365,6 +370,11 @@ export const translations = {
     testNotificationSent: 'Test notification scheduled in 3 seconds!',
     notificationPermissionDenied: 'Notification permission denied. Please enable it in device settings.',
     notificationSaved: 'Notification settings saved.',
+    notificationScheduleFailed: 'Failed to schedule notifications. Please check device notification settings.',
+    exactAlarmNotice: 'Allow "Alarms & reminders" permission to receive notifications on time.',
+    exactAlarmAllowBtn: '⚙️ Allow Exact Alarms',
+    exactAlarmGrantedToast: 'Exact alarm permission granted. Reminders rescheduled.',
+    exactAlarmDeniedToast: 'Exact alarm permission is off; notifications may be delayed.',
     nativeOnlyNotice: 'Local push notifications work on Android/iOS native apps.',
 
     // Techniques & Shop

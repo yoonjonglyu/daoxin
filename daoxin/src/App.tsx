@@ -66,12 +66,14 @@ const handleinit = async () => {
 
   useEffect(() => {
     if (!config.initialized) return;
+    // 사용자 설정 변경 시에는 SettingsModal이 직접 동기화하므로
+    // config.notifications를 의존성에서 제외해 이중 취소·재예약 레이스를 방지
     void syncDailyNotifications(
       config.notifications || DEFAULT_NOTIFICATION_SETTINGS,
       config.language || 'ko',
       false,
     );
-  }, [config.initialized, config.notifications, config.language]);
+  }, [config.initialized, config.language]);
 
   if (!config.initialized) {
     return (

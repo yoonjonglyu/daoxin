@@ -327,6 +327,40 @@
   cursor: not-allowed;
 }
 
+.notification-exact-alarm-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(212, 175, 55, 0.08);
+  border: 1px solid rgba(212, 175, 55, 0.35);
+}
+
+.notification-exact-alarm-text {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--gold-leaf);
+}
+
+.notification-exact-alarm-btn {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: rgba(212, 175, 55, 0.16);
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  color: var(--gold-leaf);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.notification-exact-alarm-btn:hover {
+  background: rgba(212, 175, 55, 0.26);
+}
+
 .settings-native-note {
   margin: 0;
   font-size: 0.74rem;

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import './SettingsModal.css';
 
 import { Capacitor } from '@capacitor/core';
@@ -14,7 +14,9 @@ import { DEFAULT_NOTIFICATION_SETTINGS } from '../../store/config';
 import type { NotificationSettings } from '../../types/config';
 import { triggerStamp, triggerTap } from '../../services/hapticsService';
 import {
+  checkExactAlarmPermission,
   isNotificationSupported,
+  requestExactAlarmPermission,
   scheduleBoostExpiryNotification,
   sendTestNotification,
   syncDailyNotifications,
@@ -61,7 +63,20 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
   const [clientIdInput, setClientIdInput] = useState(
     config.googleClientId || '',
   );
+  const [exactAlarmGranted, setExactAlarmGranted] = useState(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const isNativeNotifications = isNotificationSupported();
+
+  useEffect(() => {
+    if (!isOpen || !isNativeNotifications) return;
+    let cancelled = false;
+    void checkExactAlarmPermission().then((granted) => {
+      if (!cancelled) setExactAlarmGranted(granted);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, isNativeNotifications]);
 
   if (!isOpen) return null;
 
@@ -95,7 +110,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
     ...DEFAULT_NOTIFICATION_SETTINGS,
     ...(config.notifications || {}),
   };
-  const isNativeNotifications = isNotificationSupported();
 
   const handleToggleHaptics = async () => {
     const next = !hapticsEnabled;
@@ -115,11 +129,17 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
         config.language || 'ko',
         requestPermissionIfNeeded,
       );
+      setExactAlarmGranted(result.exactAlarmGranted);
       if (nextSettings.enabled && !result.granted) {
         await updateConfig({
           notifications: { ...nextSettings, enabled: false },
         });
         showToast('❌ ' + t('notificationPermissionDenied'), 'error');
+        return;
+      }
+      if (nextSettings.enabled && result.error) {
+        await updateConfig({ notifications: nextSettings });
+        showToast('❌ ' + t('notificationScheduleFailed'), 'error');
         return;
       }
       await scheduleBoostExpiryNotification(
@@ -130,6 +150,27 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
     }
     await updateConfig({ notifications: nextSettings });
     showToast('✅ ' + t('notificationSaved'));
+  };
+
+  const handleRequestExactAlarm = async () => {
+    void triggerTap(hapticsEnabled);
+    const granted = await requestExactAlarmPermission();
+    setExactAlarmGranted(granted);
+    if (granted) {
+      await syncDailyNotifications(
+        notificationSettings,
+        config.language || 'ko',
+        false,
+      );
+      await scheduleBoostExpiryNotification(
+        inventory.consumables?.expBoostUntil,
+        notificationSettings,
+        config.language || 'ko',
+      );
+      showToast('✅ ' + t('exactAlarmGrantedToast'));
+    } else {
+      showToast('⚠️ ' + t('exactAlarmDeniedToast'), 'error');
+    }
   };
 
   const handleToggleNotifications = async () => {
@@ -529,6 +570,22 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
                         <span>{t('boostExpiryReminder')}</span>
                       </label>
                     </div>
+
+                    {isNativeNotifications &&
+                      Capacitor.getPlatform() === 'android' &&
+                      !exactAlarmGranted && (
+                        <div className='notification-exact-alarm-box'>
+                          <p className='notification-exact-alarm-text'>
+                            ⚠️ {t('exactAlarmNotice')}
+                          </p>
+                          <button
+                            type='button'
+                            className='notification-exact-alarm-btn'
+                            onClick={handleRequestExactAlarm}>
+                            {t('exactAlarmAllowBtn')}
+                          </button>
+                        </div>
+                      )}
 
                     <button
                       type='button'

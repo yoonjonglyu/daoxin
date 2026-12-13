@@ -73,6 +73,7 @@ export const parseTimeString = (
 export const buildDailyReminderNotifications = (
   settings: NotificationSettings,
   lang: Language,
+  useExactAlarm = false,
 ): LocalNotificationSchema[] => {
   if (!settings.enabled) return [];
 
@@ -89,6 +90,9 @@ export const buildDailyReminderNotifications = (
       title: copy.morningTitle,
       body: copy.morningBody,
       channelId: NOTIFICATION_CHANNEL_ID,
+      foreground: true,
+      isExactNotification: useExactAlarm,
+      isExactMandatory: false,
       schedule: {
         on: { hour, minute },
         repeats: true,
@@ -107,6 +111,9 @@ export const buildDailyReminderNotifications = (
       title: copy.eveningTitle,
       body: copy.eveningBody,
       channelId: NOTIFICATION_CHANNEL_ID,
+      foreground: true,
+      isExactNotification: useExactAlarm,
+      isExactMandatory: false,
       schedule: {
         on: { hour, minute },
         repeats: true,
@@ -126,6 +133,7 @@ export const buildBoostExpiryNotification = (
   settings: NotificationSettings,
   lang: Language,
   nowMs = Date.now(),
+  useExactAlarm = false,
 ): LocalNotificationSchema | null => {
   if (!settings.enabled || !settings.boostExpiryEnabled || !expBoostUntilIso) {
     return null;
@@ -142,11 +150,51 @@ export const buildBoostExpiryNotification = (
     title: copy.boostTitle,
     body: copy.boostBody,
     channelId: NOTIFICATION_CHANNEL_ID,
+    foreground: true,
+    isExactNotification: useExactAlarm,
+    isExactMandatory: false,
     schedule: {
       at: new Date(expiryMs),
       allowWhileIdle: true,
     },
   };
+};
+
+let pendingTestTimer: ReturnType<typeof setTimeout> | null = null;
+
+export const checkExactAlarmPermission = async (): Promise<boolean> => {
+  if (!isNotificationSupported() || Capacitor.getPlatform() !== 'android') {
+    return true;
+  }
+  try {
+    const status = await LocalNotifications.checkExactNotificationSetting();
+    return status.exact_alarm === 'granted';
+  } catch (err) {
+    console.warn('checkExactAlarmPermission error:', err);
+    return false;
+  }
+};
+
+export const requestExactAlarmPermission = async (): Promise<boolean> => {
+  if (!isNotificationSupported() || Capacitor.getPlatform() !== 'android') {
+    return true;
+  }
+  try {
+    const status = await LocalNotifications.changeExactNotificationSetting();
+    return status.exact_alarm === 'granted';
+  } catch (err) {
+    console.warn('requestExactAlarmPermission error:', err);
+    return false;
+  }
+};
+
+const isOsNotificationEnabled = async (): Promise<boolean> => {
+  try {
+    const res = await LocalNotifications.areEnabled();
+    return res.value !== false;
+  } catch {
+    return true;
+  }
 };
 
 export const ensureNotificationChannel = async (lang: Language): Promise<void> => {
@@ -169,15 +217,31 @@ export const ensureNotificationChannel = async (lang: Language): Promise<void> =
   }
 };
 
+export const checkNotificationPermission = async (): Promise<boolean> => {
+  if (!isNotificationSupported()) return false;
+
+  try {
+    const current = await LocalNotifications.checkPermissions();
+    if (current.display !== 'granted') return false;
+    return await isOsNotificationEnabled();
+  } catch (err) {
+    console.warn('checkNotificationPermission error:', err);
+    return false;
+  }
+};
+
 export const ensureNotificationPermission = async (): Promise<boolean> => {
   if (!isNotificationSupported()) return false;
 
   try {
     const current = await LocalNotifications.checkPermissions();
-    if (current.display === 'granted') return true;
+    if (current.display === 'granted') {
+      return await isOsNotificationEnabled();
+    }
 
     const requested = await LocalNotifications.requestPermissions();
-    return requested.display === 'granted';
+    if (requested.display !== 'granted') return false;
+    return await isOsNotificationEnabled();
   } catch (err) {
     console.warn('Notification permission check error:', err);
     return false;
@@ -201,9 +265,14 @@ export const syncDailyNotifications = async (
   settings: NotificationSettings,
   lang: Language,
   requestPermissionIfNeeded = false,
-): Promise<{ granted: boolean; scheduledCount: number }> => {
+): Promise<{
+  granted: boolean;
+  exactAlarmGranted: boolean;
+  scheduledCount: number;
+  error?: string;
+}> => {
   if (!isNotificationSupported()) {
-    return { granted: false, scheduledCount: 0 };
+    return { granted: false, exactAlarmGranted: false, scheduledCount: 0 };
   }
 
   await cancelNotificationsById([
@@ -212,32 +281,48 @@ export const syncDailyNotifications = async (
   ]);
 
   if (!settings.enabled) {
-    return { granted: true, scheduledCount: 0 };
+    return { granted: true, exactAlarmGranted: true, scheduledCount: 0 };
   }
 
-  let granted = false;
-  if (requestPermissionIfNeeded) {
-    granted = await ensureNotificationPermission();
-  } else {
+  const granted = requestPermissionIfNeeded
+    ? await ensureNotificationPermission()
+    : await checkNotificationPermission();
+
+  if (!granted) {
+    return { granted: false, exactAlarmGranted: false, scheduledCount: 0 };
+  }
+
+  const exactAlarmGranted = await checkExactAlarmPermission();
+  await ensureNotificationChannel(lang);
+  const notifications = buildDailyReminderNotifications(
+    settings,
+    lang,
+    exactAlarmGranted,
+  );
+
+  if (notifications.length > 0) {
     try {
-      const status = await LocalNotifications.checkPermissions();
-      granted = status.display === 'granted';
-    } catch {
-      granted = false;
+      await LocalNotifications.schedule({ notifications });
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : String(err);
+      console.warn('syncDailyNotifications schedule error:', err);
+      const isDisabledError =
+        errorMessage.includes('OS-PLUG-LNOT-0005') ||
+        errorMessage.toLowerCase().includes('disabled');
+      return {
+        granted: !isDisabledError,
+        exactAlarmGranted,
+        scheduledCount: 0,
+        error: errorMessage,
+      };
     }
   }
 
-  if (!granted) {
-    return { granted: false, scheduledCount: 0 };
-  }
-
-  await ensureNotificationChannel(lang);
-  const notifications = buildDailyReminderNotifications(settings, lang);
-  if (notifications.length > 0) {
-    await LocalNotifications.schedule({ notifications });
-  }
-
-  return { granted: true, scheduledCount: notifications.length };
+  return {
+    granted: true,
+    exactAlarmGranted,
+    scheduledCount: notifications.length,
+  };
 };
 
 /**
@@ -252,12 +337,23 @@ export const scheduleBoostExpiryNotification = async (
 
   await cancelNotificationsById([NOTIFICATION_IDS.BOOST_EXPIRY]);
 
-  const notification = buildBoostExpiryNotification(expBoostUntilIso, settings, lang);
-  if (!notification) return;
+  if (!settings.enabled || !settings.boostExpiryEnabled || !expBoostUntilIso) {
+    return;
+  }
 
   try {
-    const status = await LocalNotifications.checkPermissions();
-    if (status.display !== 'granted') return;
+    const granted = await checkNotificationPermission();
+    if (!granted) return;
+
+    const exactAlarmGranted = await checkExactAlarmPermission();
+    const notification = buildBoostExpiryNotification(
+      expBoostUntilIso,
+      settings,
+      lang,
+      Date.now(),
+      exactAlarmGranted,
+    );
+    if (!notification) return;
 
     await ensureNotificationChannel(lang);
     await LocalNotifications.schedule({ notifications: [notification] });
@@ -272,6 +368,11 @@ export const scheduleBoostExpiryNotification = async (
 export const sendTestNotification = async (lang: Language): Promise<boolean> => {
   if (!isNotificationSupported()) return false;
 
+  if (pendingTestTimer !== null) {
+    clearTimeout(pendingTestTimer);
+    pendingTestTimer = null;
+  }
+
   const granted = await ensureNotificationPermission();
   if (!granted) return false;
 
@@ -279,20 +380,53 @@ export const sendTestNotification = async (lang: Language): Promise<boolean> => 
   await ensureNotificationChannel(lang);
   await cancelNotificationsById([NOTIFICATION_IDS.TEST_NOTIFICATION]);
 
-  await LocalNotifications.schedule({
-    notifications: [
-      {
-        id: NOTIFICATION_IDS.TEST_NOTIFICATION,
-        title: copy.testTitle,
-        body: copy.testBody,
-        channelId: NOTIFICATION_CHANNEL_ID,
-        schedule: {
-          at: new Date(Date.now() + 3000),
-          allowWhileIdle: true,
-        },
-      },
-    ],
-  });
+  const exactAlarmGranted = await checkExactAlarmPermission();
 
-  return true;
+  try {
+    if (exactAlarmGranted) {
+      await LocalNotifications.schedule({
+        notifications: [
+          {
+            id: NOTIFICATION_IDS.TEST_NOTIFICATION,
+            title: copy.testTitle,
+            body: copy.testBody,
+            channelId: NOTIFICATION_CHANNEL_ID,
+            foreground: true,
+            isExactNotification: true,
+            isExactMandatory: false,
+            schedule: {
+              at: new Date(Date.now() + 3000),
+              allowWhileIdle: true,
+            },
+          },
+        ],
+      });
+    } else {
+      // Android 14+에서 SCHEDULE_EXACT_ALARM 미허용 시 비정확 알람의 Doze 지연(10분+)과
+      // 시스템 알람 설정 화면 강제 이동을 피하기 위해 3초 뒤 즉시 알림으로 발송
+      pendingTestTimer = setTimeout(() => {
+        pendingTestTimer = null;
+        void LocalNotifications.schedule({
+          notifications: [
+            {
+              id: NOTIFICATION_IDS.TEST_NOTIFICATION,
+              title: copy.testTitle,
+              body: copy.testBody,
+              channelId: NOTIFICATION_CHANNEL_ID,
+              foreground: true,
+              isExactNotification: false,
+              isExactMandatory: false,
+            },
+          ],
+        }).catch((err) => {
+          console.warn('sendTestNotification delayed error:', err);
+        });
+      }, 3000);
+    }
+
+    return true;
+  } catch (err) {
+    console.warn('sendTestNotification Error:', err);
+    return false;
+  }
 };
